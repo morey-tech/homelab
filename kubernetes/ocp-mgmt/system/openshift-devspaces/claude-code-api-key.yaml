@@ -19,6 +19,9 @@ spec:
         type: Opaque
         metadata:
           labels:
+            # Let the AI-provider dashboard recognize the existing managed key.
+            # Keep key ownership in ESO; dashboard edits would create a second Secret.
+            che.eclipse.org/ai-provider-id: anthropic-claude
             # Required for DevWorkspace controller to mount into workspaces
             controller.devfile.io/mount-to-devworkspace: 'true'
             controller.devfile.io/watch-secret: 'true'

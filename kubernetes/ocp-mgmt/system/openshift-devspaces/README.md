@@ -12,6 +12,7 @@ This configuration copies the former [ocp-gpu Dev Spaces setup](../../../ocp-gpu
 | Storage | One 5Gi `lvms-vg-nvme` ReadWriteOnce PVC per workspace; persistent user home disabled |
 | GitHub OAuth | `github-oauth-config` ExternalSecret from Bitwarden item `4afc34a2-53be-4b9b-b46c-b3a70008d238` via `bitwarden-login` |
 | Claude Code / direct Anthropic | `claude-code-api-key` ClusterExternalSecret injects the shared `ANTHROPIC_API_KEY` into namespaces labelled `app.kubernetes.io/component: workspaces-namespace` |
+| Claude CLI preview | `ai-tool-registry` offers the pinned Claude injector for explicit workspace selection; the existing Bitwarden-backed Secret is recognized by the dashboard |
 | OpenCode MaaS | `maas-api-key` ExternalSecret reads the automatically rotated in-cluster key; Dev Spaces synchronizes `MAAS_API_KEY` to user namespaces |
 | Global VS Code extensions | `openai.chatgpt` and `sst-dev.opencode` via `vscode-editor-configurations` ConfigMap |
 | Getting started | `morey-tech/homelab` repository sample |
@@ -54,6 +55,57 @@ Confirm DaemonSet desired/current/ready counts agree and a ready cache pod runs 
 ## Global VS Code extensions
 
 The [editor ConfigMap](vscode-editor-configurations.yaml) recommends `openai.chatgpt` and [OpenCode (`sst-dev.opencode`)](https://open-vsx.org/extension/sst-dev/opencode) for all Dev Spaces workspaces. OpenCode's extension uses the CLI supplied by `devspace-base`; custom images must also provide the CLI. After Argo CD sync, start or restart a workspace and check the editor's Extensions view for installation. Removing Roo Code from the global recommendation list does not uninstall copies already installed in existing workspaces; uninstall those from the Extensions view if needed.
+
+## Claude CLI through the AI-provider preview
+
+The [AI tool registry](ai-tool-registry.yaml) enables the [AI-provider Technology Preview available in Dev Spaces 3.30](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.30/extend-proc_configuring_ai_providers). This rollout targets the installed 3.30.2 operator and does not require an upgrade or approval of pending operator InstallPlans. The registry offers `anthropic/claude` with no default selection, starting with the homelab workspace. Its labels identify a dashboard registry; it is not a `workspaces-config` ConfigMap mounted in user containers.
+
+The injector is [upstream Claude Code](https://github.com/che-incubator/che-ai-tool-images) build `2.1.246-20261124-1d4c848`. On 2026-12-01, its multi-architecture index resolved to `sha256:853590a85477612948562e56aad9484df0539e72a1480be29e9831ad9c26fe0c`, with Linux amd64 and arm64 images. Use the specific build tag: the 3.30.2 dashboard derives component names from the image string before its first colon, so a digest-only reference creates an invalid component name. Recheck the image digest when changing this pin. All current ocp-mgmt nodes are amd64.
+
+Selecting Claude adds an init container that copies `claude` and `claude-bin` into `/injected-tools/bin` and mounts the directory in the tooling container. Dev Spaces owns the generated components and lifecycle commands; do not duplicate them in the repository devfile. The [homelab devfile](../../../../devfile.yaml) explicitly preserves the image's `PATH`, because 3.30.2 otherwise replaces it with a minimal system path when injecting a tool. Refresh that value when the homelab image's runtime paths change, especially its versioned Node.js path. Other devfiles need the same review before selecting Claude.
+
+The [existing ClusterExternalSecret](claude-code-api-key.yaml) adds `che.eclipse.org/ai-provider-id: anthropic-claude` to its target Secret. The dashboard uses this sanitized provider ID to recognize a configured key. Bitwarden and External Secrets remain authoritative; the Secret stays named `claude-code-api-key`, supplies the same `ANTHROPIC_API_KEY`, and remains available to all workspaces in each selected user namespace. Selecting or deselecting the CLI does not restrict key access. The optional OpenCode direct profile continues to use this key; the MaaS profile continues to use `MAAS_API_KEY`.
+
+Do not add, edit, or delete this managed key in **User Preferences → AI Providers Keys**. Dashboard creation/editing targets `ai-provider-anthropic-api-key` and can introduce a second Secret defining the same environment variable; deletion can remove the ESO-managed Secret. Rotate the key in Bitwarden and let ESO reconcile it. Stop/start the workspace afterward to load the current environment; do not assume a running process receives a changed environment variable. See the [provider Secret reference](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.30/extend-ref_ai_provider_api_key_secret_reference).
+
+### Homelab rollout and verification
+
+After review, commit, and the human push, let Argo CD reconcile `openshift-devspaces-system`. Check the registry and key metadata without printing credentials:
+
+```bash
+oc get checluster devspaces -n openshift-devspaces -o jsonpath='{.status.cheVersion}{"\n"}'
+oc get configmap ai-tool-registry -n openshift-devspaces -o jsonpath='{.data.registry\.json}' | jq .
+oc get clusterexternalsecret claude-code-api-key
+oc get externalsecret claude-code-api-key -n admin-devspaces
+oc get secret claude-code-api-key -n admin-devspaces \
+  -o jsonpath='{.metadata.labels.che\.eclipse\.org/ai-provider-id}{"\n"}'
+oc get secrets -n admin-devspaces -l che.eclipse.org/ai-provider-id=anthropic-claude
+```
+
+Expect the operator to remain at 3.30.2, the ExternalSecret to be Ready, and the provider label to be `anthropic-claude` on the single existing key Secret. Wait for the dashboard's **Key configured** indicator before starting the pilot. Do not enter the key again if recognition is missing; investigate the target Secret's labels and ESO status first.
+
+For the existing `morey-tech-homelab-8sb4` workspace, save work and stop it through the dashboard. Update its devfile from the committed repository version through the dashboard, preserving its volumes and source configuration, so its tooling container has the explicit `PATH`. A Git pull alone does not update an existing DevWorkspace template. Then use **Overview → AI Tool → Change AI Tools** to select Claude, save, and start the workspace. A new homelab workspace can instead select Claude on **Create Workspace**. No workspace recreation or PVC deletion is required for the existing workspace.
+
+In the workspace terminal:
+
+```bash
+test "$(command -v claude)" = /injected-tools/bin/claude
+test -x /injected-tools/bin/claude-bin
+claude --version
+test -n "${ANTHROPIC_API_KEY:-}" && printf 'Anthropic key is present\n'
+for tool in node npm python3 ansible oc kubectl terraform gh opencode; do
+  command -v "$tool" || break
+done
+test "$(readlink "$HOME/.claude")" = /projects/.claude-home/.claude
+test -r "$OPENCODE_CONFIG" && printf 'OpenCode platform configuration is mounted\n'
+test -n "${MAAS_API_KEY:-}" && printf 'MaaS key is present\n'
+```
+
+Verify the injector completes, `claude --version` reports 2.1.246, and a short greeting without tools succeeds using the shared Anthropic account. Check the Claude VS Code extension and both OpenCode profiles, then stop/start and verify Claude session persistence. The [startup script](../../../../.devcontainer/postCreate.sh) still persists `~/.claude` on the workspace PVC. Dashboard key recognition, authenticated requests, extension compatibility, and restart persistence are post-deployment checks.
+
+The image-installed CLI remains during the pilot, including for local devcontainers that use the same image. Successful `claude --version` alone is not proof of injection: check its resolved path above. Remove the redundant installation only after the pilot passes and a local-devcontainer installation path is provided. The repository's Claude VS Code extension recommendation remains separate from CLI delivery.
+
+To roll back the pilot after deployment, stop the workspace, deselect Claude through **Change AI Tools**, and restart. Confirm the CLI resolves to the image installation again. If the registry or Secret label must be reverted, make a reviewed Git revert and deploy it through Argo CD; keep the Bitwarden-backed credential and workspace PVCs. Do not delete the API key through the dashboard as a rollback step.
 
 ## OpenCode
 

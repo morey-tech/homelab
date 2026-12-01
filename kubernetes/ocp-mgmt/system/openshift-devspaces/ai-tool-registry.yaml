@@ -1,0 +1,39 @@
+# Dev Spaces 3.30 AI-provider Technology Preview; explicitly selected per workspace.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ai-tool-registry
+  labels:
+    app.kubernetes.io/part-of: che.eclipse.org
+    app.kubernetes.io/component: ai-tool-registry
+data:
+  # Use the upstream version/date/commit tag, not the mutable next/latest aliases.
+  # 3.30.2 derives component names from the image name before the first colon;
+  # a digest-only reference would produce an invalid claude-code@sha256 name.
+  # Verified index: sha256:853590a85477612948562e56aad9484df0539e72a1480be29e9831ad9c26fe0c
+  registry.json: |
+    {
+      "providers": [
+        {
+          "id": "anthropic/claude",
+          "name": "Claude",
+          "publisher": "Anthropic",
+          "description": "Claude Code CLI with the shared Bitwarden-managed Anthropic key. Manage the key in Bitwarden, not in the dashboard.",
+          "docsUrl": "https://code.claude.com/docs/en/overview",
+          "tags": ["Tech-Preview"]
+        }
+      ],
+      "tools": [
+        {
+          "providerId": "anthropic/claude",
+          "tag": "2.1.246-20261124-1d4c848",
+          "name": "Claude Code",
+          "url": "https://claude.ai/code",
+          "binary": "claude",
+          "pattern": "init",
+          "injectorImage": "quay.io/che-incubator/dashboard-ai/claude-code:2.1.246-20261124-1d4c848",
+          "envVarName": "ANTHROPIC_API_KEY"
+        }
+      ],
+      "defaultAiProviders": []
+    }
