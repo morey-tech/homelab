@@ -1,0 +1,92 @@
+{
+  "incident_date_local": "2026-11-20",
+  "report_date_utc": "2026-12-01",
+  "display_timezone": "America/New_York",
+  "display_utc_offset": "-05:00",
+  "source": "ocp-mgmt monitoring/prometheus via read-only local port-forward",
+  "collected_at_utc": "2026-12-01T14:10:15.794491+00:00",
+  "raw_window_utc": {
+    "start_exclusive": "2026-11-20T04:40:00Z",
+    "end_inclusive": "2026-11-20T14:35:00Z"
+  },
+  "dashboard_windows": [
+    {
+      "id": "dashboard",
+      "from": "2026-11-20T04:54:28.019Z",
+      "to": "2026-11-20T14:18:42.713Z",
+      "grafana_url": "https://grafana.apps.ocp-mgmt.rh-lab.morey.tech/d/internet-quality/internet-quality?from=2026-11-20T04:54:28.019Z&to=2026-11-20T14:18:42.713Z&timezone=browser&refresh=30s"
+    }
+  ],
+  "chart_windows": [
+    {
+      "id": "dashboard",
+      "from": "2026-11-20T04:54:28.019Z",
+      "to": "2026-11-20T14:18:42.713Z",
+      "grafana_url": "https://grafana.apps.ocp-mgmt.rh-lab.morey.tech/d/internet-quality/internet-quality?from=2026-11-20T04:54:28.019Z&to=2026-11-20T14:18:42.713Z&timezone=browser&refresh=30s",
+      "title": "Internet outage overview",
+      "output": "outage-correlation.png",
+      "axis_label": "19-20 November 2026 - Eastern Standard Time (UTC-05:00)",
+      "date_ticks": true
+    },
+    {
+      "id": "recovery",
+      "from": "2026-11-20T12:00:00Z",
+      "to": "2026-11-20T12:22:00Z",
+      "title": "Internet outage recovery detail",
+      "output": "recovery-detail.png",
+      "axis_label": "20 November 2026 - Eastern Standard Time (UTC-05:00)",
+      "date_ticks": false
+    }
+  ],
+  "analysis_windows": {
+    "pre_outage": {
+      "start": "2026-11-20T06:55:00Z",
+      "end": "2026-11-20T07:01:00Z"
+    },
+    "core_outage": {
+      "start": "2026-11-20T07:03:00Z",
+      "end": "2026-11-20T12:11:30Z"
+    }
+  },
+  "operator_observations": [
+    "Operator does not remember whether any power cycle or other network change occurred during this incident. Manual intervention is unknown; the November 30 power-cycle recollection does not apply to this event."
+  ],
+  "measured_boundaries_utc": {
+    "onset_interval": [
+      "2026-11-20T07:01:04.554Z",
+      "2026-11-20T07:01:19.554Z"
+    ],
+    "first_zero_reply_interval": [
+      "2026-11-20T07:01:19.554Z",
+      "2026-11-20T07:01:34.554Z"
+    ],
+    "first_service_recovery_observation": "2026-11-20T12:11:51.547Z",
+    "all_services_recovered_by": "2026-11-20T12:12:06.252Z",
+    "modem_collection_failed_first": "2026-11-20T07:03:29.688Z",
+    "modem_collection_failed_last": "2026-11-20T12:11:29.688Z",
+    "modem_collection_recovered": "2026-11-20T12:12:29.688Z",
+    "wan_link_down_observation": "2026-11-20T12:07:49.647Z",
+    "ping_collector_restart": "2026-11-20T12:14:25.190Z",
+    "ping_recording_recovery": "2026-11-20T12:15:53.335Z"
+  },
+  "chart_shading": {
+    "outage_start": "2026-11-20T07:01:04.554Z",
+    "outage_end": "2026-11-20T12:12:06.252Z",
+    "ping_tail_end": "2026-11-20T12:15:53.335Z",
+    "approximate_modem_reset": "2026-11-20T12:08:00Z"
+  },
+  "method": [
+    "Original instant-query range-vector JSON responses preserve stored timestamps, without query_range lookback filling. queries.json records exact selectors, endpoint, range and collection time.",
+    "The overview chart uses the exact supplied dashboard window, which begins November 19 at 23:54:28 EST. Recovery detail shows a subset of the same incident. Raw evidence adds baseline and recovery on both sides.",
+    "Loss uses stored guarded one-minute recordings; raw 15-second counters refine onset. The 30-second rule offset delays publication without shifting stored measurement timestamps.",
+    "The complete CSV grid retains every expected 60-second recording timestamp; absent loss stays blank. Other metrics use latest preceding samples no older than 60 seconds, except service probes which use 20 seconds. Source timestamps are retained.",
+    "Rates use nonnegative counter deltas over actual elapsed seconds. Counter decreases, gaps over 90 seconds and nonfinite values produce unknown rates. Modem rates require successful collection at both endpoints.",
+    "The shared-path outage estimate ends with DNS/HTTPS recovery, excluding the subsequent ping-only tail and collector restart. The restart trigger is unknown.",
+    "Modem reset timing is approximate: first recovered poll completed at 12:12:11.603 UTC with reported uptime 237 seconds, implying an origin near 12:08:15 UTC. Cached scrape time would imply 12:08:33 UTC. Neither is a proven power-cycle timestamp.",
+    "pfSense SNMP agent uptime and modem interface uptime have different reset semantics; neither alone proves a full device reboot. The operator cannot recall recovery actions.",
+    "WAN ifOperStatus=2 indicates one sampled Ethernet-link-down observation, bracketed by up observations one minute either side; it does not time the full Internet outage or measure DOCSIS registration.",
+    "All timestamps are observations rather than packet-capture times. Service failure counts require all configured targets in that category to have a fresh sample.",
+    "No cluster, modem or firewall configuration changes or active connectivity tests were used.",
+    "Offline artifact versions: Python 3.12, matplotlib 3.11.2, reportlab 5.1.3."
+  ]
+}
