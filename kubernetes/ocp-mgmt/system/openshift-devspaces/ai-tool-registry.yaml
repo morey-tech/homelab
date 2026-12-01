@@ -10,7 +10,7 @@ data:
   # Use version-specific upstream tags instead of the moving next/latest aliases.
   # 3.30.2 derives component names from the image name before the first colon;
   # a digest-only reference would produce an invalid claude-code@sha256 name.
-  # Claude verified index: sha256:853590a85477612948562e56aad9484df0539e72a1480be29e9831ad9c26fe0c
+  # Claude verified index: sha256:3744aad094364059214bb66445de4c9b5f78143ab332875d1f8782c91f0dd890
   # OpenCode verified index: sha256:2ad45ec5970fc13d031e0873726e00ddac42923c5b4868e66ed6d291e1e50020
   registry.json: |
     {
@@ -35,12 +35,12 @@ data:
       "tools": [
         {
           "providerId": "anthropic/claude",
-          "tag": "2.1.246-20261124-1d4c848",
+          "tag": "bump-2.1.332",
           "name": "Claude Code",
           "url": "https://claude.ai/code",
           "binary": "claude",
           "pattern": "init",
-          "injectorImage": "quay.io/che-incubator/dashboard-ai/claude-code:2.1.246-20261124-1d4c848",
+          "injectorImage": "quay.io/che-incubator/tools-injector/claude-code:bump-2.1.332",
           "envVarName": "ANTHROPIC_API_KEY"
         },
         {
