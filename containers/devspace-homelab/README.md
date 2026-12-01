@@ -2,7 +2,7 @@
 
 Homelab-specific development container with pre-installed tools for Kubernetes, GitOps, and Infrastructure as Code.
 
-This image extends `devspace-base` which provides Claude CLI, GitHub CLI, and base Kubernetes tools.
+This image extends `devspace-base` which provides OpenCode CLI, GitHub CLI, and base Kubernetes tools.
 
 ## Tools Included
 
@@ -14,7 +14,7 @@ This image extends `devspace-base` which provides Claude CLI, GitHub CLI, and ba
 | GitOps | helm, kustomize |
 | Infrastructure as Code | terraform |
 | Cloud | gh (GitHub CLI) |
-| AI | claude (Claude CLI), opencode (OpenCode CLI) |
+| AI | opencode (OpenCode CLI) |
 
 ### Added in devspace-homelab
 | Category | Tools |
@@ -24,6 +24,19 @@ This image extends `devspace-base` which provides Claude CLI, GitHub CLI, and ba
 | IaC | vcluster |
 | Cloud | ocm (OpenShift Cluster Manager) |
 | Python | ansible, ansible-lint, black, yamllint, proxmoxer |
+
+## Claude Code
+
+Claude CLI is supplied by the [Dev Spaces AI-provider injector](../../kubernetes/ocp-mgmt/system/openshift-devspaces/README.md#claude-cli-through-the-ai-provider-preview). Select Claude when creating a workspace, or stop an existing workspace and enable it under **Overview → AI Tool → Change AI Tools** before restarting. The registry has no default provider; workspaces without that selection do not receive the CLI. The repository still recommends the Claude VS Code extension and persists `~/.claude` in its Dev Spaces startup script.
+
+Local devcontainers use the same image and do not receive Dev Spaces injection. If you want the CLI locally, run the [native installer](https://code.claude.com/docs/en/setup#install-claude-code) inside the local devcontainer:
+
+```bash
+curl -fsSL https://claude.ai/install.sh | bash
+claude --version
+```
+
+Authenticate with your own API key or Claude account. This is an optional installation in the local container, not part of the image build or startup script; repeat it after recreating the local container unless you persist its installation directory.
 
 ## OpenCode
 

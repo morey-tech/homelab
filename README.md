@@ -67,7 +67,7 @@ homelab/
 │   └── README.md       # Terraform usage documentation
 │
 ├── containers/         # Custom container images
-│   ├── devspace-base/     # Base devspace image with Claude CLI
+│   ├── devspace-base/     # Base devspace image with OpenCode and GitHub CLI
 │   ├── devspace-homelab/  # Homelab-specific development environment (multi-arch)
 │   ├── hf-cli/         # HuggingFace CLI tool
 │   └── README.md       # Container build conventions
@@ -97,6 +97,8 @@ https://github.com/morey-tech/homelab
 
 **Extensions**: Automatically installs Claude Code and Ansible extensions via [.vscode/extensions.json](.vscode/extensions.json)
 
+**Claude CLI**: Select Claude as the workspace AI provider to receive the CLI through [Dev Spaces injection](kubernetes/ocp-mgmt/system/openshift-devspaces/README.md#claude-cli-through-the-ai-provider-preview). The container images do not install it.
+
 **Previous DevSpaces Credential Setup** (ocp-gpu; requires migration):
 - **GitHub CLI**: Authenticated using DevSpaces OAuth credentials (no setup required)
 - **Claude Code**: API key injected from Bitwarden as `ANTHROPIC_API_KEY` environment variable
@@ -122,12 +124,12 @@ code .
 **Requirements**: Docker or Podman, VS Code with Dev Containers extension
 
 **Container Images**:
-- **Base**: `ghcr.io/morey-tech/homelab/devspace-base:latest` - Base image with Claude CLI and GitHub CLI
+- **Base**: `ghcr.io/morey-tech/homelab/devspace-base:latest` - Base image with OpenCode CLI and GitHub CLI
 - **Homelab**: `ghcr.io/morey-tech/homelab/devspace-homelab:latest` - Full homelab tooling (multi-arch: amd64/arm64)
 
 **Manual Configuration Required**:
 - **GitHub CLI**: Run `gh auth login` after container starts
-- **Claude Code**: Set `ANTHROPIC_API_KEY` environment variable or use Claude.ai subscription
+- **Claude Code**: [Install the optional CLI](containers/devspace-homelab/README.md#claude-code), then set `ANTHROPIC_API_KEY` or use a Claude.ai subscription
 
 See [containers/devspace-homelab/README.md](containers/devspace-homelab/README.md) for details.
 

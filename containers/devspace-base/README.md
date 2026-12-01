@@ -1,13 +1,12 @@
 # devspace-base
 
-Base development container image extending Red Hat Universal Developer Image (UDI) with Claude CLI and GitHub CLI.
+Base development container image extending Red Hat Universal Developer Image (UDI) with OpenCode CLI and GitHub CLI.
 
 ## Purpose
 
 This image serves as the foundation for all morey-tech devspace containers. It provides:
 - All tools included in Red Hat UDI (kubectl, oc, helm, kustomize, terraform, kubectx, kubens)
 - GitHub CLI (gh) for GitHub operations
-- Claude CLI for AI-assisted development
 - OpenCode CLI, with its version pinned in the Containerfile
 
 ## Tools Included
@@ -20,7 +19,7 @@ This image serves as the foundation for all morey-tech devspace containers. It p
 
 ### Added in devspace-base
 - **GitHub**: gh (GitHub CLI)
-- **AI Assistants**: claude (Claude CLI), opencode (OpenCode CLI)
+- **AI Assistants**: opencode (OpenCode CLI)
 
 ## Base Image
 
@@ -49,14 +48,15 @@ Runs as `user` (UID 1001, GID 1001) - the default user from Red Hat UDI.
 
 ## CLIs
 
-GitHub CLI, Claude CLI, and OpenCode CLI are installed and added to PATH. OpenCode provider configuration and credentials are not included in this image; supply them through the workspace platform or your local environment.
+GitHub CLI and OpenCode CLI are installed and added to PATH. OpenCode provider configuration and credentials are not included in this image; supply them through the workspace platform or your local environment.
 
 To verify installations:
 ```bash
 gh --version
-claude --version
 opencode --version
 ```
+
+Claude CLI is supplied by the [Dev Spaces AI-provider injector](../../kubernetes/ocp-mgmt/system/openshift-devspaces/README.md#claude-cli-through-the-ai-provider-preview) when Claude is selected for a workspace. It is not installed in this image or its homelab derivative. For local devcontainers, follow the [separate installation instructions](../devspace-homelab/README.md#claude-code).
 
 ## Browser Support
 

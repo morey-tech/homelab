@@ -57,12 +57,14 @@ echo "SSH config created successfully!"
 
 echo "Note: GitHub CLI authentication happens automatically on first shell launch."
 
-echo "Verifying Claude CLI installation..."
+echo "Checking optional Claude CLI..."
 if command -v claude &> /dev/null; then
     claude --version
     echo "Claude CLI is available!"
+elif [ -n "${DEVWORKSPACE_ID:-}" ]; then
+    echo "Claude CLI not found. Select Claude in the workspace AI Tool settings to enable injection."
 else
-    echo "Warning: Claude CLI not found. This should be installed in the devspace-base image."
+    echo "Claude CLI is optional; install it separately for local devcontainer use."
 fi
 
 echo "Workspace setup complete!"
