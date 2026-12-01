@@ -2,7 +2,7 @@
 
 An Internet interruption lasted approximately **5 hours 11 minutes**, from **02:01 to 07:12 EST on November 20, 2026** (**07:01–12:12 UTC**). Multiple public destinations failed together while the monitored local pfSense gateway remained reachable. This incident is separate from the November 30 outages.
 
-**Start with the [PDF report](outage-correlation.pdf) and [support-message draft](support-message.txt).** The draft has not been sent. The PDF includes an overview of the full dashboard window and a detailed view of recovery.
+**Start with the [PDF report](outage-correlation.pdf).** It includes an overview of the full dashboard window and a detailed view of recovery.
 
 ## Timeline
 
@@ -13,15 +13,16 @@ All local times below are Eastern Standard Time, UTC−05:00, on November 20.
 | Public ping replies first fall | 02:01:04–02:01:19 | 07:01:04–07:01:19 | Simultaneous degradation at Cloudflare, Google and Quad9; the next 15-second interval has zero replies |
 | DNS/HTTPS checks enter sustained failure | Around 02:01 | Around 07:01 | Failure affects public DNS and diverse application destinations |
 | Modem API collection fails | 02:03:29–07:11:29 observations | 07:03:29–12:11:29 | 309 consecutive failed observations; exporter scrapes remain successful |
+| Operator power-cycles the modem | Shortly after 07:00 | Shortly after 12:00 | Recalled after waking and noticing the outage; exact time not recalled |
 | WAN Ethernet link sampled down | 07:07:49 | 12:07:49 | Up at the adjacent observations one minute either side; occurs long after initial onset |
-| Approximate modem counter reset | Around 07:08 | Around 12:08 | Inferred from recovered uptime; manual intervention is unknown |
+| Approximate modem counter reset | Around 07:08 | Around 12:08 | Inferred from recovered uptime; consistent with the reported power cycle |
 | All DNS/HTTPS checks recovered | By 07:12:07 | By 12:12:07 | Defines approximate service recovery; checks remain successful through the export's end |
 | Modem telemetry returns | 07:12:29 | 12:12:29 | Uptime and packet counters have reset |
 | pfSense SNMP uptime reset observed | 07:12:49 | 12:12:49 | SNMP-agent reset alone does not prove a firewall reboot |
 | Ping collector process restarts | 07:14:25 | 12:14:25 | Old public ping sessions had remained unresponsive after DNS/HTTPS recovery |
 | Guarded ping loss returns to 0% | 07:15:53 | 12:15:53 | The intervening ping-only tail is excluded from the outage duration |
 
-The operator **does not remember whether a power cycle or other network change occurred**. The modem reset and WAN link drop must therefore remain observations without an assigned cause. The recalled power-cycle attempt from November 30 does not apply to this event.
+The operator **power-cycled the modem shortly after 07:00 EST**, after waking and noticing that the Internet was down. The exact action time is not recalled. The WAN link drop at 07:07:49 and inferred modem reset around 07:08 are consistent with this recollection. Service recovered around 07:12 afterward; the sequence does not establish the original fault or prove that the power cycle alone restored service.
 
 ## Evidence and interpretation
 
@@ -29,7 +30,7 @@ Cloudflare, Google and Quad9 fail together, alongside two public DNS checks and 
 
 The original public ping sessions continued reporting no replies after all service checks recovered. The later process restart restored ping observations. This resembles the stale-session behavior documented on October 18; its exact cause and the restart trigger are not established here. The estimate uses service recovery around 07:12 and excludes the later ping-only tail.
 
-The Hitron CODA5610Q reports Bridge mode and firmware 7.2.4.5.3b7. Its first recovered poll completed around 07:12:11 with 237 seconds of interface uptime, suggesting a counter origin around 07:08:15. Cached scrape timing and firmware uptime semantics prevent treating that as an exact power-cycle time. Provider-side registration and DOCSIS history are needed to establish the recovery sequence and cause.
+The Hitron CODA5610Q reports Bridge mode and firmware 7.2.4.5.3b7. Its first recovered poll completed around 07:12:11 with 237 seconds of interface uptime, suggesting a counter origin around 07:08:15. This supports the operator's recollection of a power cycle shortly after 07:00, but cached scrape timing and firmware uptime semantics prevent treating it as the exact action time. Provider-side registration and DOCSIS history are needed to establish the recovery sequence and cause.
 
 ## Dashboard and evidence scope
 
@@ -40,7 +41,6 @@ Read-only Prometheus queries preserve November 20 **04:40–14:35 UTC**, adding 
 | File | Purpose |
 |---|---|
 | [outage-correlation.pdf](outage-correlation.pdf) | Detailed analysis and both charts for attachment to a support case |
-| [support-message.txt](support-message.txt) | Copyable support-case draft |
 | [analysis.txt](analysis.txt) | Timeline, network/modem findings, operator recollection and interpretation limits |
 | [outage-correlation.png](outage-correlation.png) | Overview of the exact linked dashboard window |
 | [recovery-detail.png](recovery-detail.png) | Detailed recovery sequence, including modem collection, WAN link and collector restart |

@@ -49,7 +49,7 @@
     }
   },
   "operator_observations": [
-    "Operator does not remember whether any power cycle or other network change occurred during this incident. Manual intervention is unknown; the November 30 power-cycle recollection does not apply to this event."
+    "Operator recalls power-cycling the modem shortly after 07:00 EST (12:00 UTC) on November 20, after waking and noticing that the Internet was down. The exact action time is not recalled."
   ],
   "measured_boundaries_utc": {
     "onset_interval": [
@@ -83,7 +83,7 @@
     "Rates use nonnegative counter deltas over actual elapsed seconds. Counter decreases, gaps over 90 seconds and nonfinite values produce unknown rates. Modem rates require successful collection at both endpoints.",
     "The shared-path outage estimate ends with DNS/HTTPS recovery, excluding the subsequent ping-only tail and collector restart. The restart trigger is unknown.",
     "Modem reset timing is approximate: first recovered poll completed at 12:12:11.603 UTC with reported uptime 237 seconds, implying an origin near 12:08:15 UTC. Cached scrape time would imply 12:08:33 UTC. Neither is a proven power-cycle timestamp.",
-    "pfSense SNMP agent uptime and modem interface uptime have different reset semantics; neither alone proves a full device reboot. The operator cannot recall recovery actions.",
+    "pfSense SNMP agent uptime and modem interface uptime have different reset semantics; neither alone proves a full device reboot. The modem reset is consistent with the operator-reported power cycle shortly after 07:00 EST. The sequence does not establish the original fault or prove that the power cycle alone restored service.",
     "WAN ifOperStatus=2 indicates one sampled Ethernet-link-down observation, bracketed by up observations one minute either side; it does not time the full Internet outage or measure DOCSIS registration.",
     "All timestamps are observations rather than packet-capture times. Service failure counts require all configured targets in that category to have a fresh sample.",
     "No cluster, modem or firewall configuration changes or active connectivity tests were used.",

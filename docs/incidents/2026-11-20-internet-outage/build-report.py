@@ -18,7 +18,7 @@ import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
-from reportlab.platypus import CondPageBreak, Image, PageBreak, Paragraph, SimpleDocTemplate, Spacer
+from reportlab.platypus import CondPageBreak, Image, Paragraph, SimpleDocTemplate, Spacer
 
 ROOT = Path(__file__).resolve().parent
 META = json.loads((ROOT / 'metadata.json').read_text())
@@ -224,7 +224,7 @@ for index, w in enumerate(META['chart_windows'], 1):
     if index == 2:
         reset = local(stamp(META['chart_shading']['approximate_modem_reset']))
         axes[4].axvline(reset, color='#555555', linestyle=':', linewidth=1)
-        axes[4].text(reset, .45, '  Approx. modem reset\n  action unknown',
+        axes[4].text(reset, .45, '  Inferred reset ~07:08\n  Power cycle reported\n  shortly after 07:00',
                      transform=axes[4].get_xaxis_transform(), fontsize=8)
     axes[-1].xaxis.set_major_formatter(mdates.DateFormatter('%m-%d\n%H:%M' if w['date_ticks'] else '%H:%M', tz=TZ))
     axes[-1].set_xlabel(w['axis_label'])
@@ -241,20 +241,19 @@ styles['BodyText'].fontSize = 9
 styles['BodyText'].leading = 12
 styles['Heading2'].fontSize = 11
 styles['Heading2'].spaceBefore = 8
+styles['Heading2'].keepWithNext = True
 story = []
 for i, block in enumerate((ROOT / 'analysis.txt').read_text().strip().split('\n\n')):
     if i == 0:
         story.append(Paragraph(escape(block), styles['Title']))
         continue
     heading, body = block.split('\n', 1)
-    if heading == 'Local network and modem evidence':
-        story.append(CondPageBreak(650))
     story.append(Paragraph(escape(heading), styles['Heading2']))
     for paragraph in body.split('\n'):
         story.append(Paragraph(escape(paragraph), styles['BodyText']))
         story.append(Spacer(1, 3))
 for path in charts:
-    story.extend([PageBreak(), Image(str(path), width=511, height=511 * 11 / 8.5)])
+    story.extend([CondPageBreak(700), Image(str(path), width=511, height=511 * 11 / 8.5)])
 
 
 def footer(canvas, doc):
