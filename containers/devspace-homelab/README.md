@@ -27,7 +27,7 @@ This image extends `devspace-base` which provides OpenCode CLI, GitHub CLI, and 
 
 ## Claude Code
 
-Claude CLI is supplied by the [Dev Spaces AI-provider injector](../../kubernetes/ocp-mgmt/system/openshift-devspaces/README.md#claude-cli-through-the-ai-provider-preview). Select Claude when creating a workspace, or stop an existing workspace and enable it under **Overview → AI Tool → Change AI Tools** before restarting. The registry has no default provider; workspaces without that selection do not receive the CLI. The repository still recommends the Claude VS Code extension and persists `~/.claude` in its Dev Spaces startup script.
+Claude CLI is supplied by the [Dev Spaces AI-provider injector](../../kubernetes/ocp-mgmt/system/openshift-devspaces/README.md#claude-cli-through-the-ai-provider-preview). The registry preselects Claude for new dashboard workspaces, including the homelab sample; users can deselect it. Existing workspaces keep their current selection: stop the workspace and enable Claude under **Overview → AI Tool → Change AI Tools** before restarting. Workspaces without Claude selected do not receive the CLI. The repository still recommends the Claude VS Code extension and persists `~/.claude` in its Dev Spaces startup script.
 
 Local devcontainers use the same image and do not receive Dev Spaces injection. If you want the CLI locally, run the [native installer](https://code.claude.com/docs/en/setup#install-claude-code) inside the local devcontainer:
 

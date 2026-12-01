@@ -97,7 +97,7 @@ https://github.com/morey-tech/homelab
 
 **Extensions**: Automatically installs Claude Code and Ansible extensions via [.vscode/extensions.json](.vscode/extensions.json)
 
-**Claude CLI**: Select Claude as the workspace AI provider to receive the CLI through [Dev Spaces injection](kubernetes/ocp-mgmt/system/openshift-devspaces/README.md#claude-cli-through-the-ai-provider-preview). The container images do not install it.
+**Claude CLI**: Claude is preselected for new dashboard workspaces and supplied through [Dev Spaces injection](kubernetes/ocp-mgmt/system/openshift-devspaces/README.md#claude-cli-through-the-ai-provider-preview). Existing workspaces can enable it in their AI Tool settings. The container images do not install it.
 
 **Previous DevSpaces Credential Setup** (ocp-gpu; requires migration):
 - **GitHub CLI**: Authenticated using DevSpaces OAuth credentials (no setup required)

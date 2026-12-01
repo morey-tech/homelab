@@ -56,7 +56,7 @@ gh --version
 opencode --version
 ```
 
-Claude CLI is supplied by the [Dev Spaces AI-provider injector](../../kubernetes/ocp-mgmt/system/openshift-devspaces/README.md#claude-cli-through-the-ai-provider-preview) when Claude is selected for a workspace. It is not installed in this image or its homelab derivative. For local devcontainers, follow the [separate installation instructions](../devspace-homelab/README.md#claude-code).
+Claude CLI is supplied by the [Dev Spaces AI-provider injector](../../kubernetes/ocp-mgmt/system/openshift-devspaces/README.md#claude-cli-through-the-ai-provider-preview) when Claude is selected for a workspace. The registry preselects Claude for new dashboard workspaces; users can deselect it. It is not installed in this image or its homelab derivative. For local devcontainers, follow the [separate installation instructions](../devspace-homelab/README.md#claude-code).
 
 ## Browser Support
 

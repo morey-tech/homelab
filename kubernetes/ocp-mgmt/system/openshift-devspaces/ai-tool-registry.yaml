@@ -1,4 +1,4 @@
-# Dev Spaces 3.30 AI-provider Technology Preview; explicitly selected per workspace.
+# Dev Spaces 3.30 AI-provider Technology Preview; Claude defaults on for new workspaces.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -35,5 +35,5 @@ data:
           "envVarName": "ANTHROPIC_API_KEY"
         }
       ],
-      "defaultAiProviders": []
+      "defaultAiProviders": ["anthropic/claude"]
     }
