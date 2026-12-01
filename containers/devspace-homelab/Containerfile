@@ -1,8 +1,8 @@
 # DevSpaces-compatible development container
-# Extends devspace-base which includes OpenCode CLI and GitHub CLI with auto-authentication
+# Extends devspace-base which includes GitHub CLI with auto-authentication
 # Maintains OpenShift DevSpaces compatibility while working with local VS Code devcontainer
 #
-# Base image includes: kubectl, oc, helm, kustomize, terraform, kubectx, kubens, gh, opencode
+# Base image includes: kubectl, oc, helm, kustomize, terraform, kubectx, kubens, gh
 ARG DEVSPACE_BASE_IMAGE=ghcr.io/morey-tech/homelab/devspace-base:latest
 FROM ${DEVSPACE_BASE_IMAGE}
 

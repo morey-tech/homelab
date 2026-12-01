@@ -13,6 +13,7 @@ This configuration copies the former [ocp-gpu Dev Spaces setup](../../../ocp-gpu
 | GitHub OAuth | `github-oauth-config` ExternalSecret from Bitwarden item `4afc34a2-53be-4b9b-b46c-b3a70008d238` via `bitwarden-login` |
 | Claude Code / direct Anthropic | `claude-code-api-key` ClusterExternalSecret injects the shared `ANTHROPIC_API_KEY` into namespaces labelled `app.kubernetes.io/component: workspaces-namespace` |
 | Claude CLI preview | `ai-tool-registry` preselects the pinned Claude injector for new dashboard workspaces; the existing Bitwarden-backed Secret is recognized by the dashboard |
+| OpenCode CLI preview | Optional `opencodeai/opencode` injector, direct Anthropic profile using the existing shared key; Claude remains the default AI tool |
 | OpenCode MaaS | `maas-api-key` ExternalSecret reads the automatically rotated in-cluster key; Dev Spaces synchronizes `MAAS_API_KEY` to user namespaces |
 | Global VS Code extensions | `openai.chatgpt` and `sst-dev.opencode` via `vscode-editor-configurations` ConfigMap |
 | Getting started | `morey-tech/homelab` repository sample |
@@ -54,7 +55,7 @@ Confirm DaemonSet desired/current/ready counts agree and a ready cache pod runs 
 
 ## Global VS Code extensions
 
-The [editor ConfigMap](vscode-editor-configurations.yaml) recommends `openai.chatgpt` and [OpenCode (`sst-dev.opencode`)](https://open-vsx.org/extension/sst-dev/opencode) for all Dev Spaces workspaces. OpenCode's extension uses the CLI supplied by `devspace-base`; custom images must also provide the CLI. After Argo CD sync, start or restart a workspace and check the editor's Extensions view for installation. Removing Roo Code from the global recommendation list does not uninstall copies already installed in existing workspaces; uninstall those from the Extensions view if needed.
+The [editor ConfigMap](vscode-editor-configurations.yaml) recommends `openai.chatgpt` and [OpenCode (`sst-dev.opencode`)](https://open-vsx.org/extension/sst-dev/opencode) for all Dev Spaces workspaces. OpenCode's extension uses the CLI supplied by the selected OpenCode injector. Select **OpenCode** in the workspace AI Tool settings before using the extension; its recommendation does not enable CLI injection. After Argo CD sync, start or restart a workspace and check the editor's Extensions view for installation. Removing Roo Code from the global recommendation list does not uninstall copies already installed in existing workspaces; uninstall those from the Extensions view if needed.
 
 ## Claude CLI through the AI-provider preview
 
@@ -64,7 +65,7 @@ The injector is [upstream Claude Code](https://github.com/che-incubator/che-ai-t
 
 Selecting Claude adds an init container that copies `claude` and `claude-bin` into `/injected-tools/bin` and mounts the directory in the tooling container. Dev Spaces owns the generated components and lifecycle commands; do not duplicate them in the repository devfile. The [homelab devfile](../../../../devfile.yaml) and the [CheCluster fallback container](checluster.yaml) explicitly preserve the image's `PATH`, because 3.30.2 otherwise replaces it with a minimal system path when injecting a tool. Keep both values in sync when the homelab image's runtime paths change, especially its versioned Node.js path. Repositories with their own devfile components do not inherit the fallback; review their image-specific `PATH` before starting with Claude selected.
 
-The [existing ClusterExternalSecret](claude-code-api-key.yaml) adds `che.eclipse.org/ai-provider-id: anthropic-claude` to its target Secret. The dashboard uses this sanitized provider ID to recognize a configured key. Bitwarden and External Secrets remain authoritative; the Secret stays named `claude-code-api-key`, supplies the same `ANTHROPIC_API_KEY`, and remains available to all workspaces in each selected user namespace. Selecting or deselecting the CLI does not restrict key access. The optional OpenCode direct profile continues to use this key; the MaaS profile continues to use `MAAS_API_KEY`.
+The [existing ClusterExternalSecret](claude-code-api-key.yaml) adds `che.eclipse.org/ai-provider-id: anthropic-claude` to its target Secret. The dashboard uses this sanitized provider ID to recognize a configured key. Bitwarden and External Secrets remain authoritative; the Secret stays named `claude-code-api-key`, supplies the same `ANTHROPIC_API_KEY`, and remains available to all workspaces in each selected user namespace. Selecting or deselecting the CLI does not restrict key access. The OpenCode direct profile uses this key by default; the optional MaaS profile continues to use `MAAS_API_KEY`.
 
 Do not add, edit, or delete this managed key in **User Preferences → AI Providers Keys**. Dashboard creation/editing targets `ai-provider-anthropic-api-key` and can introduce a second Secret defining the same environment variable; deletion can remove the ESO-managed Secret. Rotate the key in Bitwarden and let ESO reconcile it. Stop/start the workspace afterward to load the current environment; do not assume a running process receives a changed environment variable. See the [provider Secret reference](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.30/extend-ref_ai_provider_api_key_secret_reference).
 
@@ -93,7 +94,7 @@ test "$(command -v claude)" = /injected-tools/bin/claude
 test -x /injected-tools/bin/claude-bin
 claude --version
 test -n "${ANTHROPIC_API_KEY:-}" && printf 'Anthropic key is present\n'
-for tool in node npm python3 ansible oc kubectl terraform gh opencode; do
+for tool in node npm python3 ansible oc kubectl terraform gh; do
   command -v "$tool" || break
 done
 test "$(readlink "$HOME/.claude")" = /projects/.claude-home/.claude
@@ -101,7 +102,7 @@ test -r "$OPENCODE_CONFIG" && printf 'OpenCode platform configuration is mounted
 test -n "${MAAS_API_KEY:-}" && printf 'MaaS key is present\n'
 ```
 
-Verify the injector completes, `claude --version` reports 2.1.246, and a short greeting without tools succeeds using the shared Anthropic account. Check the Claude VS Code extension and both OpenCode profiles, then stop/start and verify Claude session persistence. The [startup script](../../../../.devcontainer/postCreate.sh) still persists `~/.claude` on the workspace PVC. Dashboard key recognition, authenticated requests, extension compatibility, and restart persistence are post-deployment checks.
+Verify the injector completes, `claude --version` reports 2.1.246, and a short greeting without tools succeeds using the shared Anthropic account. Check the Claude VS Code extension, then stop/start and verify Claude session persistence. Verify OpenCode separately after selecting its provider as described below. The [startup script](../../../../.devcontainer/postCreate.sh) still persists `~/.claude` on the workspace PVC. Dashboard key recognition, authenticated requests, extension compatibility, and restart persistence are post-deployment checks.
 
 The `devspace-base` and `devspace-homelab` images no longer install Claude CLI. After review and the human push, wait for `Container Build` to publish both images; the workflow rebuilds homelab against the base image from the same commit. Before restarting an existing workspace on the new image, select Claude in its AI Tool settings and preserve its image-specific `PATH` as described above. The new-workspace default does not enable Claude in existing workspaces; workspaces without Claude selected will no longer have the image-provided CLI. Existing running workspaces keep their current image until restarted; use the published `sha-...` tag for an explicit image selection when validating the rebuilt image. Verify that `claude` resolves to `/injected-tools/bin/claude` after rollout.
 
@@ -111,31 +112,45 @@ To disable injection after deployment, stop the workspace, deselect Claude throu
 
 ## OpenCode
 
-The `devspace-base` image provides the OpenCode terminal CLI, inherited by `devspace-homelab`, following the [Red Hat Dev Spaces integration](https://developers.redhat.com/articles/2026/04/22/opencode-model-neutral-ai-coding-assistant-openshift-dev-spaces). Neither image contains provider settings. The platform's [OpenCode ConfigMaps](opencode-config.yaml) use the `workspaces-config` labels to synchronize into every user namespace. They mount configuration at `/etc/devspaces/opencode` and inject `OPENCODE_CONFIG=/etc/devspaces/opencode/opencode-maas.json`, independent of repository and container home directory. They follow the existing mount-on-start pattern; restart workspaces after reconciliation to receive updates.
+The [AI tool registry](ai-tool-registry.yaml) offers `opencodeai/opencode` using the [upstream OpenCode injector](https://quay.io/repository/che-incubator/tools-injector/opencode?tab=tags), selected as `quay.io/che-incubator/tools-injector/opencode:bump-v1.19.4`. Dev Spaces copies its native binary into `/injected-tools/bin/opencode`. Neither `devspace-base` nor `devspace-homelab` installs OpenCode. Claude remains the only default AI tool; select OpenCode explicitly, alongside Claude if both CLIs are wanted.
 
-The managed `maas-api-key` Secret supplies `MAAS_API_KEY` as an environment variable. The configuration resolves it at runtime; users do not need `/connect`, key creation, or terminal exports. The existing `claude-code-api-key` Secret still supplies `ANTHROPIC_API_KEY` for Claude Code and the optional direct profile. Custom workspace images receive configuration but must provide their own OpenCode binary.
+The selected image contains OpenCode 1.19.4, matching the version removed from the workspace image. On 2026-12-01 its multi-architecture index resolved to `sha256:2ad45ec5970fc13d031e0873726e00ddac42923c5b4868e66ed6d291e1e50020`, with Linux amd64 and arm64 images. The [upstream Containerfile](https://github.com/che-incubator/tools-injector/blob/main/dockerfiles/opencode/Dockerfile) installs the native binary directly at `/usr/local/bin/opencode`, preserving the existing HOME/XDG data paths. This works with the dashboard's `init` pattern; no additional injection CLI or custom image build is needed. Use the version-specific tag for Dev Spaces 3.30.2's component naming, and recheck the image version and digest when changing it.
 
-The default model is `maas-anthropic/claude-sonnet-4-6`. Claude and local Qwen are enabled through MaaS, session sharing and self-updates are disabled, and tools require approval. These are [OpenCode configuration](https://opencode.ai/docs/config/) defaults, not an enforced security boundary: project/user settings can override them. Repository `AGENTS.md` instructions still apply, including commit review and GitOps deployment rules.
+The platform's [OpenCode ConfigMaps](opencode-config.yaml) mount configuration at `/etc/devspaces/opencode` and inject `OPENCODE_CONFIG=/etc/devspaces/opencode/opencode.json` into every user workspace. The default model is `anthropic/claude-sonnet-4-6`, using the existing `ANTHROPIC_API_KEY` from the Bitwarden-managed `claude-code-api-key` Secret. No additional Secret, key copy, `/connect`, or terminal export is needed. The MaaS profile is retained as an explicit alternative below. Configuration changes also affect existing OpenCode workspaces on their next stop/start.
 
-Roll out the image changes first: after review and push, wait for `Container Build` to publish both `devspace-base` and its rebuilt `devspace-homelab` consumer. Then commit/push the reviewed platform defaults and let Argo CD reconcile them. This prevents new fallback workspaces from starting with the older image before OpenCode is available. The workflow publishes `latest` and immutable `sha-...` tags. Create a new workspace, or update an existing workspace's devfile through the dashboard to include the `opencode-data` volume and select the published image SHA tag. A Git pull alone does not update an existing workspace's pod template. Do not delete an existing workspace PVC to upgrade it.
+The registry tool's `envVarName` describes the credential variable; the Secret supplies its value. Dev Spaces 3.30.2 matches the **Key configured** badge to the Secret's single `che.eclipse.org/ai-provider-id` label, which remains `anthropic-claude`. OpenCode therefore has no separate badge, but selection is allowed and the CLI receives the same environment variable. Do not create or edit an OpenCode key through **User Preferences → AI Providers Keys**: both tools use `ANTHROPIC_API_KEY`, and dashboard writes would introduce a competing Secret. Rotate the shared key in Bitwarden.
 
-In the new workspace terminal:
+The existing profile disables session sharing and self-updates and asks before using tools. These are [OpenCode configuration](https://opencode.ai/docs/config/) defaults; project/user configuration can override them. Repository `AGENTS.md` instructions still apply.
+
+### Rollout and verification
+
+After review, commit, and the human push, wait for `Container Build` to publish both rebuilt workspace images. The upstream injector is already published; verify the cluster can pull it before selecting OpenCode. Let Argo CD reconcile the registry and ConfigMaps, then refresh the dashboard. For an existing workspace, save work, stop it, select **OpenCode** under **Overview → AI Tool → Change AI Tools**, and restart. New workspaces must also select OpenCode explicitly. A workspace running a rebuilt image without that selection will have no OpenCode CLI.
+
+The homelab devfile and CheCluster fallback already preserve the image's `PATH` and mount the persistent OpenCode data volume. For existing workspace definitions, update these through the dashboard while preserving source and volume settings; a Git pull alone does not update the pod template. For custom devfiles, preserve the image-specific `PATH` and declare persistence if needed. The injector uses the native binary without redirecting its data into `/tmp`, so existing sessions remain at `~/.local/share/opencode` (or the configured XDG data directory). Do not delete workspace PVCs to migrate.
+
+In a workspace with OpenCode selected, check without exposing credentials:
 
 ```bash
+test "$(command -v opencode)" = /injected-tools/bin/opencode
 opencode --version
-test -n "${MAAS_API_KEY:-}" && printf 'MaaS key is present\n'
+test "$OPENCODE_CONFIG" = /etc/devspaces/opencode/opencode.json
+test -n "${ANTHROPIC_API_KEY:-}" && printf 'Anthropic key is present\n'
 test -r "$OPENCODE_CONFIG" && printf 'Platform configuration is mounted\n'
-cd /projects/homelab
-opencode models maas-anthropic
-opencode models maas-local
+opencode models anthropic
 opencode
 ```
 
-Ask for a short greeting without tools to verify API access (billed to the existing Anthropic account). Do not print the key or dump resolved provider configuration. Select models with `/models`. The devfile persists OpenCode's data directory at `~/.local/share/opencode`, including sessions, on the workspace PVC; deleting that PVC deletes this data. Verify a session survives a workspace stop/start. Caches and UI state outside the data directory are ephemeral. Secret rotation requires a workspace restart to refresh the injected environment.
+Expect version 1.19.4. Ask for a short greeting without tools to verify API access, then verify a session survives a stop/start. Check the VS Code extension with OpenCode selected, and verify both CLIs when both providers are selected. Do not print the key or dump resolved provider configuration. Secret rotation requires a workspace restart to refresh the environment. Session data survives on the existing data volume; caches and UI state outside it remain ephemeral. Image pulls, API access, extension compatibility, and persistence are post-deployment checks.
+
+To disable OpenCode injection, stop the workspace, deselect OpenCode, and restart; the rebuilt workspace image has no fallback binary. To restore the bundled CLI, select a known pre-removal workspace image SHA or deploy a reviewed revert and rebuilt images. Preserve the shared Secret and workspace PVCs. See [local devcontainer installation](../../../../containers/devspace-homelab/README.md#opencode) for usage outside Dev Spaces.
 
 ## MaaS model selection
 
-The default profile `/etc/devspaces/opencode/opencode-maas.json` connects to [OpenShift AI Models-as-a-Service](../redhat-ods-operator/maas/README.md). After platform bootstrap and Secret synchronization, a new workspace can run `opencode` immediately.
+The optional profile `/etc/devspaces/opencode/opencode-maas.json` connects to [OpenShift AI Models-as-a-Service](../redhat-ods-operator/maas/README.md). After selecting the OpenCode injector and synchronizing the MaaS Secret, launch it explicitly:
+
+```bash
+OPENCODE_CONFIG=/etc/devspaces/opencode/opencode-maas.json opencode
+```
 
 The [key rotator](../redhat-ods-operator/maas/key-rotation/README.md) requests 90-day keys for the shared `devspaces-workspaces` subscription and renews when 30 days remain. An ExternalSecret reads the current key from `devspaces-maas/maas-workspace-key` into `openshift-devspaces/maas-api-key`. Dev Spaces' native `workspaces-config` synchronization copies it to user namespaces during provisioning and on updates. Only the key is injected; rotation metadata stays in the source namespace. No Bitwarden item or manually maintained bootstrap token is needed.
 
@@ -150,17 +165,13 @@ oc get externalsecret maas-api-key -n openshift-devspaces
 oc get secret maas-api-key -n openshift-devspaces
 ```
 
-Wait for the ExternalSecret's `Ready=True` condition. Existing workspaces need one stop/start to adopt the new default profile and environment. Custom images still need the OpenCode CLI.
+Wait for the ExternalSecret's `Ready=True` condition. Existing workspaces need one stop/start to receive the environment. Select the OpenCode injector for custom images as well.
 
 In `/models`, select **Qwen3 4B Instruct (local, MaaS)** or **Claude Sonnet 4.6 (MaaS)**. Claude is the profile's initial model. Qwen uses OpenAI Chat Completions; Claude uses native Anthropic Messages to preserve streaming. The Claude provider explicitly sends `Authorization: Bearer` because MaaS does not accept the Anthropic SDK's `x-api-key` header for client authentication. Both use `https://maas.apps.ocp-mgmt.rh-lab.morey.tech/v1` and the same MaaS key. This selects the requested model explicitly; it does not provide automatic fallback. The local model's context window is 32,768 tokens, so start a fresh session if a Claude conversation is too large.
 
 Native Anthropic passthrough is not subject to MaaS token metering in this preview; retain spending limits at Anthropic. See the platform guide for post-deployment streaming, tool-call, authentication, and large-request checks.
 
-The direct Anthropic profile is still available explicitly:
-
-```bash
-OPENCODE_CONFIG=/etc/devspaces/opencode/opencode.json opencode
-```
+Run `opencode` without the override to return to the default direct Anthropic profile.
 
 ## Default workspace components
 

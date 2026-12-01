@@ -67,7 +67,7 @@ homelab/
 │   └── README.md       # Terraform usage documentation
 │
 ├── containers/         # Custom container images
-│   ├── devspace-base/     # Base devspace image with OpenCode and GitHub CLI
+│   ├── devspace-base/     # Base devspace image with GitHub CLI
 │   ├── devspace-homelab/  # Homelab-specific development environment (multi-arch)
 │   ├── hf-cli/         # HuggingFace CLI tool
 │   └── README.md       # Container build conventions
@@ -99,6 +99,8 @@ https://github.com/morey-tech/homelab
 
 **Claude CLI**: Claude is preselected for new dashboard workspaces and supplied through [Dev Spaces injection](kubernetes/ocp-mgmt/system/openshift-devspaces/README.md#claude-cli-through-the-ai-provider-preview). Existing workspaces can enable it in their AI Tool settings. The container images do not install it.
 
+**OpenCode CLI**: Select OpenCode in the workspace AI Tool settings to receive its injector. It uses the shared Anthropic key and the existing [direct Anthropic profile](kubernetes/ocp-mgmt/system/openshift-devspaces/README.md#opencode). Claude remains the default selection.
+
 **Previous DevSpaces Credential Setup** (ocp-gpu; requires migration):
 - **GitHub CLI**: Authenticated using DevSpaces OAuth credentials (no setup required)
 - **Claude Code**: API key injected from Bitwarden as `ANTHROPIC_API_KEY` environment variable
@@ -124,12 +126,13 @@ code .
 **Requirements**: Docker or Podman, VS Code with Dev Containers extension
 
 **Container Images**:
-- **Base**: `ghcr.io/morey-tech/homelab/devspace-base:latest` - Base image with OpenCode CLI and GitHub CLI
+- **Base**: `ghcr.io/morey-tech/homelab/devspace-base:latest` - Base image with GitHub CLI and browser dependencies
 - **Homelab**: `ghcr.io/morey-tech/homelab/devspace-homelab:latest` - Full homelab tooling (multi-arch: amd64/arm64)
 
 **Manual Configuration Required**:
 - **GitHub CLI**: Run `gh auth login` after container starts
 - **Claude Code**: [Install the optional CLI](containers/devspace-homelab/README.md#claude-code), then set `ANTHROPIC_API_KEY` or use a Claude.ai subscription
+- **OpenCode**: [Install the optional CLI](containers/devspace-homelab/README.md#opencode) and supply your own configuration and credentials
 
 See [containers/devspace-homelab/README.md](containers/devspace-homelab/README.md) for details.
 

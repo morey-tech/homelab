@@ -7,10 +7,11 @@ metadata:
     app.kubernetes.io/part-of: che.eclipse.org
     app.kubernetes.io/component: ai-tool-registry
 data:
-  # Use the upstream version/date/commit tag, not the mutable next/latest aliases.
+  # Use version-specific upstream tags instead of the moving next/latest aliases.
   # 3.30.2 derives component names from the image name before the first colon;
   # a digest-only reference would produce an invalid claude-code@sha256 name.
-  # Verified index: sha256:853590a85477612948562e56aad9484df0539e72a1480be29e9831ad9c26fe0c
+  # Claude verified index: sha256:853590a85477612948562e56aad9484df0539e72a1480be29e9831ad9c26fe0c
+  # OpenCode verified index: sha256:2ad45ec5970fc13d031e0873726e00ddac42923c5b4868e66ed6d291e1e50020
   registry.json: |
     {
       "providers": [
@@ -20,6 +21,14 @@ data:
           "publisher": "Anthropic",
           "description": "Claude Code CLI with the shared Bitwarden-managed Anthropic key. Manage the key in Bitwarden, not in the dashboard.",
           "docsUrl": "https://code.claude.com/docs/en/overview",
+          "tags": ["Tech-Preview"]
+        },
+        {
+          "id": "opencodeai/opencode",
+          "name": "OpenCode",
+          "publisher": "opencode.ai",
+          "description": "OpenCode with Claude Sonnet using the existing shared Anthropic key. No separate key setup: manage the key in Bitwarden, not in the dashboard.",
+          "docsUrl": "https://opencode.ai/docs/",
           "tags": ["Tech-Preview"]
         }
       ],
@@ -32,6 +41,16 @@ data:
           "binary": "claude",
           "pattern": "init",
           "injectorImage": "quay.io/che-incubator/dashboard-ai/claude-code:2.1.246-20261124-1d4c848",
+          "envVarName": "ANTHROPIC_API_KEY"
+        },
+        {
+          "providerId": "opencodeai/opencode",
+          "tag": "bump-v1.19.4",
+          "name": "OpenCode",
+          "url": "https://opencode.ai",
+          "binary": "opencode",
+          "pattern": "init",
+          "injectorImage": "quay.io/che-incubator/tools-injector/opencode:bump-v1.19.4",
           "envVarName": "ANTHROPIC_API_KEY"
         }
       ],

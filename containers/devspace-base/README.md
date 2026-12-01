@@ -1,13 +1,12 @@
 # devspace-base
 
-Base development container image extending Red Hat Universal Developer Image (UDI) with OpenCode CLI and GitHub CLI.
+Base development container image extending Red Hat Universal Developer Image (UDI) with GitHub CLI and browser dependencies.
 
 ## Purpose
 
 This image serves as the foundation for all morey-tech devspace containers. It provides:
 - All tools included in Red Hat UDI (kubectl, oc, helm, kustomize, terraform, kubectx, kubens)
 - GitHub CLI (gh) for GitHub operations
-- OpenCode CLI, with its version pinned in the Containerfile
 
 ## Tools Included
 
@@ -19,7 +18,6 @@ This image serves as the foundation for all morey-tech devspace containers. It p
 
 ### Added in devspace-base
 - **GitHub**: gh (GitHub CLI)
-- **AI Assistants**: opencode (OpenCode CLI)
 
 ## Base Image
 
@@ -48,15 +46,16 @@ Runs as `user` (UID 1001, GID 1001) - the default user from Red Hat UDI.
 
 ## CLIs
 
-GitHub CLI and OpenCode CLI are installed and added to PATH. OpenCode provider configuration and credentials are not included in this image; supply them through the workspace platform or your local environment.
+GitHub CLI is installed and added to PATH. AI CLIs, provider configuration, and credentials are supplied separately through Dev Spaces or your local environment.
 
 To verify installations:
 ```bash
 gh --version
-opencode --version
 ```
 
 Claude CLI is supplied by the [Dev Spaces AI-provider injector](../../kubernetes/ocp-mgmt/system/openshift-devspaces/README.md#claude-cli-through-the-ai-provider-preview) when Claude is selected for a workspace. The registry preselects Claude for new dashboard workspaces; users can deselect it. It is not installed in this image or its homelab derivative. For local devcontainers, follow the [separate installation instructions](../devspace-homelab/README.md#claude-code).
+
+OpenCode is also supplied through [AI-provider injection](../../kubernetes/ocp-mgmt/system/openshift-devspaces/README.md#opencode) when selected. It is not installed in this image or its homelab derivative. Local devcontainers can [install it separately](../devspace-homelab/README.md#opencode).
 
 ## Browser Support
 

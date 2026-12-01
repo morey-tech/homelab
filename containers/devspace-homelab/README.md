@@ -2,7 +2,7 @@
 
 Homelab-specific development container with pre-installed tools for Kubernetes, GitOps, and Infrastructure as Code.
 
-This image extends `devspace-base` which provides OpenCode CLI, GitHub CLI, and base Kubernetes tools.
+This image extends `devspace-base` which provides GitHub CLI and base Kubernetes tools.
 
 ## Tools Included
 
@@ -14,7 +14,6 @@ This image extends `devspace-base` which provides OpenCode CLI, GitHub CLI, and 
 | GitOps | helm, kustomize |
 | Infrastructure as Code | terraform |
 | Cloud | gh (GitHub CLI) |
-| AI | opencode (OpenCode CLI) |
 
 ### Added in devspace-homelab
 | Category | Tools |
@@ -40,9 +39,21 @@ Authenticate with your own API key or Claude account. This is an optional instal
 
 ## OpenCode
 
-The image inherits the pinned OpenCode CLI from `devspace-base`. Provider, model, and permission settings are supplied by the [Dev Spaces platform ConfigMaps](../../kubernetes/ocp-mgmt/system/openshift-devspaces/opencode-config.yaml), not baked into either image. Dev Spaces injects `OPENCODE_CONFIG` and the existing Bitwarden-backed `ANTHROPIC_API_KEY`. Local devcontainers must supply their own configuration and credentials.
+OpenCode is supplied by the [upstream OpenCode injector](https://quay.io/repository/che-incubator/tools-injector/opencode?tab=tags), not installed in either workspace image. Select **OpenCode** when creating a workspace, or stop an existing workspace and enable it under **Overview → AI Tool → Change AI Tools** before restarting. Claude remains the default provider; select both if you want both CLIs.
 
-The repository's [devfile](../../devfile.yaml) persists `~/.local/share/opencode` on a workspace volume for sessions and any locally saved authentication. The platform supplies the same volume for its fallback workspace container. Project configuration can override platform defaults. CLI upgrades require an image rebuild; platform configuration changes only require GitOps reconciliation and workspace restart.
+The [Dev Spaces platform ConfigMaps](../../kubernetes/ocp-mgmt/system/openshift-devspaces/opencode-config.yaml) select the direct Anthropic profile with `anthropic/claude-sonnet-4-6`. It reads the existing Bitwarden-backed `ANTHROPIC_API_KEY`; no separate OpenCode key is needed. The MaaS profile remains available explicitly. The dashboard's **Key configured** badge stays attached to Claude's managed Secret label; its absence on OpenCode does not block injection or authentication. Do not add a duplicate key through the dashboard.
+
+The repository's [devfile](../../devfile.yaml) persists `~/.local/share/opencode` on a workspace volume for sessions and any locally saved authentication. The platform supplies the same volume for its fallback workspace container. Project configuration can override platform defaults. The native injector preserves these HOME/XDG paths. CLI upgrades require selecting and verifying a new upstream injector tag in the registry; the workspace images do not need a rebuild. Platform configuration changes require GitOps reconciliation and workspace restart.
+
+Local devcontainers do not receive injection. To install OpenCode separately in a local container:
+
+```bash
+npm install --global --prefix "$HOME/.local" opencode-ai@1.19.4
+export PATH="$HOME/.local/bin:$PATH"
+opencode --version
+```
+
+Supply your own configuration and credentials. This optional installation is not part of the image or startup script; repeat it after recreation unless its installation directory is persisted.
 
 See [Dev Spaces setup and verification](../../kubernetes/ocp-mgmt/system/openshift-devspaces/README.md#opencode) for rollout steps.
 
