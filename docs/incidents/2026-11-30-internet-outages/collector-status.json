@@ -1,0 +1,18 @@
+{
+  "collected_at_utc": "2026-12-01T13:52:25.177688+00:00",
+  "source_command": "oc -n monitoring get pod smokeping-prober-7c48bc47bc-84srv -o json",
+  "namespace": "monitoring",
+  "pod": "smokeping-prober-7c48bc47bc-84srv",
+  "container": "smokeping-prober",
+  "restart_count": 4,
+  "previous_termination": {
+    "startedAt": "2026-11-20T12:14:25Z",
+    "finishedAt": "2026-12-01T00:08:25Z",
+    "reason": "Error",
+    "exitCode": 2
+  },
+  "current_started_at": "2026-12-01T00:08:25Z",
+  "notes": [
+    "Selected status fields only; restart trigger is not established by exit code or previous process logs."
+  ]
+}

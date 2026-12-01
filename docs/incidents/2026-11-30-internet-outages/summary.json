@@ -1,0 +1,407 @@
+{
+  "expected_recorded_minutes": 390,
+  "windows": {
+    "first": {
+      "cloudflare_loss_pct": {
+        "observations": 43,
+        "mean": 40.723514211886304,
+        "min": 0.0,
+        "max": 100.0
+      },
+      "google_loss_pct": {
+        "observations": 43,
+        "mean": 40.775193798449614,
+        "min": 0.0,
+        "max": 100.0
+      },
+      "quad9_loss_pct": {
+        "observations": 43,
+        "mean": 40.723514211886304,
+        "min": 0.0,
+        "max": 100.0
+      },
+      "pfsense_loss_pct": {
+        "observations": 43,
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "download_mbps": {
+        "observations": 43,
+        "mean": 3.0556650139534884,
+        "min": 0.0002569333333333333,
+        "max": 67.03119173333333
+      },
+      "upload_mbps": {
+        "observations": 43,
+        "mean": 0.6894551007751938,
+        "min": 0.08981586666666666,
+        "max": 2.6964517333333333
+      },
+      "modem_receive_pps": {
+        "observations": 41,
+        "mean": 409.4052845528455,
+        "min": 1.05,
+        "max": 6079.416666666667
+      },
+      "modem_transmit_pps": {
+        "observations": 41,
+        "mean": 260.4341463414634,
+        "min": 91.63333333333334,
+        "max": 1292.2333333333333
+      },
+      "modem_collection_success": {
+        "observations": 43,
+        "mean": 0.9767441860465116,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "modem_lan_uptime_s": {
+        "observations": 42,
+        "mean": 890669.119047619,
+        "min": 889399.0,
+        "max": 891919.0
+      },
+      "modem_wan_uptime_s": {
+        "observations": 42,
+        "mean": 890669.119047619,
+        "min": 889399.0,
+        "max": 891919.0
+      },
+      "pfsense_snmp_uptime_s": {
+        "observations": 43,
+        "mean": 890422.51,
+        "min": 889162.51,
+        "max": 891682.51
+      },
+      "cpu_max_pct": {
+        "observations": 43,
+        "mean": 2.953488372093023,
+        "min": 2.0,
+        "max": 9.0
+      },
+      "wan_link_status": {
+        "observations": 43,
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "ping_scrape_success": {
+        "observations": 172,
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "cloudflare-dns_success": {
+        "observations": 172,
+        "mean": 0.5930232558139535,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "google-dns_success": {
+        "observations": 173,
+        "mean": 0.6011560693641619,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "plex-web_success": {
+        "observations": 173,
+        "mean": 0.6011560693641619,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "aws-tokyo_success": {
+        "observations": 172,
+        "mean": 0.5930232558139535,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "aws-ireland_success": {
+        "observations": 172,
+        "mean": 0.5872093023255814,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "plex-api_success": {
+        "observations": 172,
+        "mean": 0.5930232558139535,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "quay-registry_success": {
+        "observations": 172,
+        "mean": 0.5813953488372093,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "redhat-registry_success": {
+        "observations": 172,
+        "mean": 0.5930232558139535,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "amazon-https_success": {
+        "observations": 172,
+        "mean": 0.5872093023255814,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "cloudflare-https_success": {
+        "observations": 172,
+        "mean": 0.5872093023255814,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "google-https_success": {
+        "observations": 172,
+        "mean": 0.5581395348837209,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "youtube-https_success": {
+        "observations": 172,
+        "mean": 0.5930232558139535,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "expected_recorded_minutes": 43
+    },
+    "second": {
+      "cloudflare_loss_pct": {
+        "observations": 186,
+        "mean": 38.70967741935484,
+        "min": 0.0,
+        "max": 100.0
+      },
+      "google_loss_pct": {
+        "observations": 186,
+        "mean": 38.70967741935484,
+        "min": 0.0,
+        "max": 100.0
+      },
+      "quad9_loss_pct": {
+        "observations": 186,
+        "mean": 38.72162485065711,
+        "min": 0.0,
+        "max": 100.0
+      },
+      "pfsense_loss_pct": {
+        "observations": 186,
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "download_mbps": {
+        "observations": 187,
+        "mean": 24.30725606621659,
+        "min": 0.0,
+        "max": 967.1255405333334
+      },
+      "upload_mbps": {
+        "observations": 187,
+        "mean": 10.252136738358985,
+        "min": 0.000164,
+        "max": 196.17692866666667
+      },
+      "modem_receive_pps": {
+        "observations": 117,
+        "mean": 3608.5823361823363,
+        "min": 48.5,
+        "max": 85877.8
+      },
+      "modem_transmit_pps": {
+        "observations": 117,
+        "mean": 2182.0195156695154,
+        "min": 52.5,
+        "max": 18126.483333333334
+      },
+      "modem_collection_success": {
+        "observations": 187,
+        "mean": 0.6310160427807486,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "modem_lan_uptime_s": {
+        "observations": 118,
+        "mean": 429445.3220338983,
+        "min": 1472.0,
+        "max": 902899.0
+      },
+      "modem_wan_uptime_s": {
+        "observations": 118,
+        "mean": 429445.3220338983,
+        "min": 1472.0,
+        "max": 902899.0
+      },
+      "pfsense_snmp_uptime_s": {
+        "observations": 187,
+        "mean": 604289.2752406417,
+        "min": 53.57,
+        "max": 906802.5
+      },
+      "cpu_max_pct": {
+        "observations": 186,
+        "mean": 5.720430107526882,
+        "min": 1.0,
+        "max": 45.0
+      },
+      "wan_link_status": {
+        "observations": 187,
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "ping_scrape_success": {
+        "observations": 748,
+        "mean": 0.9986631016042781,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "cloudflare-dns_success": {
+        "observations": 748,
+        "mean": 0.6270053475935828,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "google-dns_success": {
+        "observations": 749,
+        "mean": 0.6275033377837116,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "plex-web_success": {
+        "observations": 749,
+        "mean": 0.6275033377837116,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "aws-tokyo_success": {
+        "observations": 748,
+        "mean": 0.6283422459893048,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "aws-ireland_success": {
+        "observations": 748,
+        "mean": 0.6283422459893048,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "plex-api_success": {
+        "observations": 748,
+        "mean": 0.6270053475935828,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "quay-registry_success": {
+        "observations": 748,
+        "mean": 0.6270053475935828,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "redhat-registry_success": {
+        "observations": 748,
+        "mean": 0.6283422459893048,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "amazon-https_success": {
+        "observations": 748,
+        "mean": 0.6283422459893048,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "cloudflare-https_success": {
+        "observations": 749,
+        "mean": 0.6275033377837116,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "google-https_success": {
+        "observations": 749,
+        "mean": 0.6275033377837116,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "youtube-https_success": {
+        "observations": 748,
+        "mean": 0.6270053475935828,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "expected_recorded_minutes": 187
+    }
+  },
+  "core_outages": {
+    "first": {
+      "start_utc": "2026-11-30T19:24:00Z",
+      "end_utc": "2026-11-30T19:40:30Z",
+      "download_mbps": {
+        "observations": 16,
+        "mean": 0.0016949,
+        "min": 0.0002569333333333333,
+        "max": 0.005245466666666667
+      },
+      "upload_mbps": {
+        "observations": 16,
+        "mean": 0.13626059999999998,
+        "min": 0.08981586666666666,
+        "max": 0.2529685333333333
+      },
+      "cpu_max_pct": {
+        "observations": 16,
+        "mean": 2.8125,
+        "min": 2.0,
+        "max": 4.0
+      }
+    },
+    "second": {
+      "start_utc": "2026-11-30T22:57:00Z",
+      "end_utc": "2026-12-01T00:05:30Z",
+      "download_mbps": {
+        "observations": 68,
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "upload_mbps": {
+        "observations": 68,
+        "mean": 0.010772680392156862,
+        "min": 0.000164,
+        "max": 0.14469613333333334
+      },
+      "cpu_max_pct": {
+        "observations": 68,
+        "mean": 3.014705882352941,
+        "min": 2.0,
+        "max": 6.0
+      }
+    }
+  },
+  "full_export_loss": {
+    "cloudflare": {
+      "observations": 389,
+      "mean": 0.23016281062553556,
+      "min": 0.0,
+      "max": 1.0
+    },
+    "google": {
+      "observations": 389,
+      "mean": 0.23016281062553556,
+      "min": 0.0,
+      "max": 1.0
+    },
+    "quad9": {
+      "observations": 389,
+      "mean": 0.2302199371608112,
+      "min": 0.0,
+      "max": 1.0
+    },
+    "pfsense": {
+      "observations": 389,
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    }
+  }
+}

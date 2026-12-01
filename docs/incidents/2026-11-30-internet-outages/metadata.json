@@ -1,0 +1,70 @@
+{
+  "incident_date_local": "2026-11-30",
+  "report_date_utc": "2026-12-01",
+  "display_timezone": "America/New_York",
+  "display_utc_offset": "-05:00",
+  "source": "ocp-mgmt monitoring/prometheus via read-only local port-forward",
+  "collected_at_utc": "2026-12-01T13:50:03.223707+00:00",
+  "raw_window_utc": {
+    "start_exclusive": "2026-11-30T18:55:00Z",
+    "end_inclusive": "2026-12-01T01:25:00Z"
+  },
+  "dashboard_windows": [
+    {
+      "id": "first",
+      "from": "2026-11-30T19:11:06.018Z",
+      "to": "2026-11-30T19:54:07.086Z",
+      "grafana_url": "https://grafana.apps.ocp-mgmt.rh-lab.morey.tech/d/internet-quality/internet-quality?from=2026-11-30T19:11:06.018Z&to=2026-11-30T19:54:07.086Z&timezone=browser&refresh=30s",
+      "chart_shading_from": "2026-11-30T19:22:34.554Z",
+      "chart_shading_to": "2026-11-30T19:40:49.554Z"
+    },
+    {
+      "id": "second",
+      "from": "2026-11-30T22:00:49.704Z",
+      "to": "2026-12-01T01:07:52.536Z",
+      "grafana_url": "https://grafana.apps.ocp-mgmt.rh-lab.morey.tech/d/internet-quality/internet-quality?from=2026-11-30T22:00:49.704Z&to=2026-12-01T01:07:52.536Z&timezone=browser&refresh=30s",
+      "chart_shading_from": "2026-11-30T22:55:49.554Z",
+      "chart_shading_to": "2026-12-01T00:05:53.541Z"
+    }
+  ],
+  "date_note": "The user initially called these December 1 outages. The supplied absolute dashboard ranges are November 30 in Eastern time; the second spans UTC midnight. The linked ranges define the report.",
+  "operator_observations": [
+    "Operator reports a power-cycle attempt during the second outage, late in the 18:00 Eastern hour. Exact time not recalled.",
+    "No separate explanation of the pfSense SNMP uptime reset was provided."
+  ],
+  "measured_boundaries_utc": {
+    "first_precursor_interval": [
+      "2026-11-30T19:22:34.554Z",
+      "2026-11-30T19:22:49.554Z"
+    ],
+    "first_sustained_degradation_interval": [
+      "2026-11-30T19:23:19.554Z",
+      "2026-11-30T19:23:34.554Z"
+    ],
+    "first_recovered_reply_interval": [
+      "2026-11-30T19:40:34.554Z",
+      "2026-11-30T19:40:49.554Z"
+    ],
+    "first_full_reply_interval_end": "2026-11-30T19:41:04.554Z",
+    "second_onset_interval": [
+      "2026-11-30T22:55:49.554Z",
+      "2026-11-30T22:56:04.554Z"
+    ],
+    "second_first_service_recovery_observation": "2026-12-01T00:05:39.568Z",
+    "second_all_services_recovered_by": "2026-12-01T00:05:53.541Z",
+    "ping_collector_restart": "2026-12-01T00:08:25Z",
+    "ping_recording_recovery": "2026-12-01T00:09:53.335Z"
+  },
+  "method": [
+    "Original instant-query range-vector JSON responses preserve stored timestamps without query_range lookback filling. Exact request selectors and time range are in queries.json.",
+    "Charts use the exact requested dashboard windows. CSV and raw evidence include the continuous interval between them and additional baseline/recovery.",
+    "Loss is the guarded one-minute recording, published with a 30-second rule offset. Raw 15-second counter deltas refine boundaries but are not packet capture timestamps.",
+    "CSV uses a complete 60-second grid at the original loss-rule timestamp offset; absent loss stays blank. Non-loss values use latest preceding samples no older than 60 seconds; service values use 20 seconds. Source timestamps are retained.",
+    "Counter rates use nonnegative deltas / actual elapsed seconds. Resets, nonfinite values and gaps over 90 seconds give unknown rates. Modem rates additionally require successful collection at both endpoints.",
+    "The second ping-only tail after DNS/HTTPS recovery is excluded from the outage estimate; observed collector restart does not establish its trigger.",
+    "Modem interface uptime and pfSense SNMP agent uptime have different reset semantics. Approximate modem reset time subtracts firmware uptime from a cached scrape observation and is not an exact boot timestamp.",
+    "Missing/nonfinite observations remain unknown, and charts do not connect lines across missing scrapes. Service failure counts require all configured targets in the category to have a recent sample.",
+    "No configuration changes, ad hoc cluster workloads or active connectivity tests were used.",
+    "Offline artifacts generated using Python 3.12, matplotlib 3.11.2 and reportlab 5.1.3."
+  ]
+}

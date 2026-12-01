@@ -1,0 +1,8 @@
+2026-11-20T12:14:25.955246782Z time=2026-11-20T12:14:25.955Z level=INFO source=main.go:290 msg="Starting smokeping_prober" version="(version=0.12.0, branch=HEAD, revision=d560be20354e982bb44a8f6de6ae158b58c56cb6)"
+2026-11-20T12:14:25.955246782Z time=2026-11-20T12:14:25.955Z level=INFO source=main.go:291 msg="Build context" build_context="(go=go1.26.4, platform=linux/amd64, user=root@1eb74ca43f6d, date=20260626-07:12:00, tags=unknown)"
+2026-11-20T12:14:25.955392443Z time=2026-11-20T12:14:25.955Z level=INFO source=main.go:124 msg="Starting prober" address=192.168.6.1 interval=1s size_bytes=56 source_address=""
+2026-11-20T12:14:26.206498069Z time=2026-11-20T12:14:26.206Z level=INFO source=main.go:124 msg="Starting prober" address=1.1.1.1 interval=1s size_bytes=56 source_address=""
+2026-11-20T12:14:26.456670641Z time=2026-11-20T12:14:26.456Z level=INFO source=main.go:124 msg="Starting prober" address=8.8.8.8 interval=1s size_bytes=56 source_address=""
+2026-11-20T12:14:26.707022335Z time=2026-11-20T12:14:26.706Z level=INFO source=main.go:124 msg="Starting prober" address=9.9.9.9 interval=1s size_bytes=56 source_address=""
+2026-11-20T12:14:26.957495963Z time=2026-11-20T12:14:26.957Z level=INFO source=tls_config.go:354 msg="Listening on" address=[::]:9374
+2026-11-20T12:14:26.957495963Z time=2026-11-20T12:14:26.957Z level=INFO source=tls_config.go:357 msg="TLS is disabled." http2=false address=[::]:9374
