@@ -17,11 +17,11 @@ components:
       env:
         - name: PATH
           value: /home/morey-tech/.local/bin:/home/user/.local/bin:/usr/local/google-cloud-sdk/bin:/home/tooling/.cargo/bin:/home/tooling/go/bin:/usr/local/go/bin:/home/tooling/.nvm/versions/node/v22.22.3/bin:/home/tooling/.local/share/coursier/bin:/home/tooling/.sdkman/candidates/gradle/current/bin:/home/tooling/.sdkman/candidates/java/current/bin:/home/tooling/.sdkman/candidates/maven/current/bin:/home/tooling/.krew/bin:/home/user/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-      volumeMounts:
-        - name: codex-state
-          path: /home/morey-tech/.codex
-        - name: opencode-data
-          path: /home/morey-tech/.local/share/opencode
+      # volumeMounts:
+        # - name: codex-state
+        #   path: /home/morey-tech/.codex
+        # - name: opencode-data
+        #   path: /home/morey-tech/.local/share/opencode
   # Keep Codex sessions, settings, and authentication across workspace restarts.
   - name: codex-state
     volume:

@@ -1,0 +1,89 @@
+{
+  "incident_date_local": "2026-12-03",
+  "report_date_utc": "2026-12-03",
+  "display_timezone": "America/New_York",
+  "display_utc_offset": "-05:00",
+  "source": "ocp-mgmt monitoring/prometheus via read-only local port-forward",
+  "collected_at_utc": "2026-12-03T22:24:27.899748+00:00",
+  "raw_window_utc": {
+    "start_exclusive": "2026-12-03T21:10:00Z",
+    "end_inclusive": "2026-12-03T22:15:00Z"
+  },
+  "dashboard_windows": [
+    {
+      "id": "dashboard",
+      "from": "2026-12-03T21:20:43.857Z",
+      "to": "2026-12-03T22:00:15.556Z",
+      "grafana_url": "https://grafana.apps.ocp-mgmt.rh-lab.morey.tech/d/internet-quality/internet-quality?from=2026-12-03T21:20:43.857Z&to=2026-12-03T22:00:15.556Z&timezone=browser&refresh=30s"
+    }
+  ],
+  "chart_windows": [
+    {
+      "id": "dashboard",
+      "from": "2026-12-03T21:20:43.857Z",
+      "to": "2026-12-03T22:00:15.556Z",
+      "grafana_url": "https://grafana.apps.ocp-mgmt.rh-lab.morey.tech/d/internet-quality/internet-quality?from=2026-12-03T21:20:43.857Z&to=2026-12-03T22:00:15.556Z&timezone=browser&refresh=30s",
+      "title": "Internet outage correlation",
+      "output": "outage-correlation.png",
+      "axis_label": "3 December 2026 - Eastern Standard Time (UTC-05:00)",
+      "date_ticks": false
+    }
+  ],
+  "analysis_windows": {
+    "pre_outage": {
+      "start": "2026-12-03T21:24:00Z",
+      "end": "2026-12-03T21:29:30Z"
+    },
+    "core_outage": {
+      "start": "2026-12-03T21:31:00Z",
+      "end": "2026-12-03T21:50:00Z"
+    }
+  },
+  "operator_observations": [
+    "Operator reports no modem power cycle, pfSense restart or other network change during this outage; allowed it to run its course."
+  ],
+  "measured_boundaries_utc": {
+    "onset_interval": [
+      "2026-12-03T21:29:34.554Z",
+      "2026-12-03T21:29:49.554Z"
+    ],
+    "first_zero_reply_interval": [
+      "2026-12-03T21:29:49.554Z",
+      "2026-12-03T21:30:04.554Z"
+    ],
+    "recovered_reply_interval": [
+      "2026-12-03T21:50:19.554Z",
+      "2026-12-03T21:50:34.554Z"
+    ],
+    "first_full_reply_interval_end": "2026-12-03T21:50:49.554Z",
+    "both_dns_recovered_by": "2026-12-03T21:50:31.862Z",
+    "all_services_first_recovered_by": "2026-12-03T21:51:34.073Z",
+    "isolated_later_google_https_failure": "2026-12-03T21:56:20.148Z",
+    "ping_recording_zero_loss": "2026-12-03T21:51:53.335Z",
+    "modem_collection_failed_first": "2026-12-03T21:48:29.688Z",
+    "modem_collection_failed_last": "2026-12-03T21:50:29.688Z",
+    "modem_collection_recovered": "2026-12-03T21:51:29.688Z"
+  },
+  "duration_estimate_seconds": {
+    "minimum_onset_to_first_replies": 1230,
+    "maximum_onset_to_first_replies": 1260
+  },
+  "chart_shading": {
+    "outage_start": "2026-12-03T21:29:34.554Z",
+    "outage_end": "2026-12-03T21:50:34.554Z"
+  },
+  "method": [
+    "Original instant-query range-vector JSON responses preserve stored timestamps without query_range lookback filling. queries.json records exact selectors, endpoint, range and collection time.",
+    "The chart uses the exact supplied Grafana window. Raw evidence covers 21:10-22:15 UTC, adding baseline and recovery. All chart times are EST, UTC-05:00.",
+    "Loss comes from stored guarded one-minute recordings; raw 15-second counters refine onset and recovery. The 30-second rule offset delays publication without changing stored measurement timestamps.",
+    "Duration is bounded by first degraded and first recovered 15-second reply-count intervals: 20m30s-21m00s. These are sample-based estimates, not packet-capture timestamps.",
+    "The complete CSV grid retains each expected 60-second recording timestamp. Other metrics use latest preceding samples no older than 60 seconds; service probes use 20 seconds. Source timestamps are preserved.",
+    "Counter rates use nonnegative deltas over actual elapsed seconds. Counter decreases, gaps over 90 seconds or nonfinite values produce unknown rates. Modem rates additionally require successful collection at both endpoints.",
+    "Service failure counts require all configured targets in the category to have recent samples. Failed probes are distinct from failed scrapes.",
+    "The shared outage ends with public-IP reply recovery and direct public DNS recovery. Slower HTTPS target recovery and the isolated later Google HTTPS failure do not extend the shared outage.",
+    "No ping collector restart or prolonged ping-only recovery tail is observed. No modem interface-uptime, packet-counter or pfSense SNMP-uptime reset is observed; these have distinct semantics and do not prove every internal function remained healthy.",
+    "Operator explicitly reports no recovery intervention. This report does not attribute the fault to a specific component.",
+    "No cluster, modem or firewall configuration changes or active connectivity tests were used to collect this evidence.",
+    "Offline artifact versions: Python 3.12, matplotlib 3.11.2, reportlab 5.1.3."
+  ]
+}
