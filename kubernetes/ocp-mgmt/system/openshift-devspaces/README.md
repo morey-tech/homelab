@@ -22,7 +22,7 @@ The [LVM configuration](../openshift-lvm-storage/README.md) provisions XFS volum
 
 The class is explicitly selected and is not the cluster default. Volumes are node-local, use `WaitForFirstConsumer`, and cannot fail over to another node. The operator-generated class uses reclaim policy `Delete`, so deleting a workspace PVC deletes its local data.
 
-Workspace storage was increased from 5Gi to 20Gi after full volumes prevented `project-clone` from starting workspaces. Projects, editor files, and persistent tool data share this capacity.
+The default size for new workspace PVCs was increased from 5Gi to 20Gi after full volumes prevented `project-clone` from starting workspaces. Projects, editor files, and persistent tool data share this capacity. Existing PVCs require a separate expansion; restarting a workspace does not resize them.
 
 ## Workspace image cache
 
