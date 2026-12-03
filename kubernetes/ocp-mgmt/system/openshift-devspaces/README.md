@@ -9,7 +9,7 @@ This configuration copies the former [ocp-gpu Dev Spaces setup](../../../ocp-gpu
 | Operator | `devspaces` Subscription, `stable` channel, automatic install plans in `openshift-operators`; uses the existing global OperatorGroup |
 | CheCluster | Open VSX, unlimited workspaces, nested container capabilities enabled with local XFS storage, 2 CPU / 2G memory requests and 4G memory limit |
 | Image cache | Kubernetes Image Puller operator from `community-operators`, `stable` channel; CheCluster-managed DaemonSet caches both homelab images and workspace supporting images |
-| Storage | One 5Gi `lvms-vg-nvme` ReadWriteOnce PVC per workspace; persistent user home disabled |
+| Storage | One 20Gi `lvms-vg-nvme` ReadWriteOnce PVC per workspace; persistent user home disabled |
 | GitHub OAuth | `github-oauth-config` ExternalSecret from Bitwarden item `4afc34a2-53be-4b9b-b46c-b3a70008d238` via `bitwarden-login` |
 | Claude Code / direct Anthropic | `claude-code-api-key` ClusterExternalSecret injects the shared `ANTHROPIC_API_KEY` into namespaces labelled `app.kubernetes.io/component: workspaces-namespace` |
 | Claude CLI preview | `ai-tool-registry` preselects the pinned Claude injector for new dashboard workspaces; the existing Bitwarden-backed Secret is recognized by the dashboard |
@@ -21,6 +21,8 @@ This configuration copies the former [ocp-gpu Dev Spaces setup](../../../ocp-gpu
 The [LVM configuration](../openshift-lvm-storage/README.md) provisions XFS volumes from one selected 2 TB Samsung NVMe per eligible node. `disableContainerRunCapabilities: false` enables nested container capabilities and workspace user namespaces. XFS supports the ID-mapped mounts that failed on NFS with `mount_setattr /projects: Invalid argument`; see [Kubernetes user namespace limitations](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/).
 
 The class is explicitly selected and is not the cluster default. Volumes are node-local, use `WaitForFirstConsumer`, and cannot fail over to another node. The operator-generated class uses reclaim policy `Delete`, so deleting a workspace PVC deletes its local data.
+
+Workspace storage was increased from 5Gi to 20Gi after full volumes prevented `project-clone` from starting workspaces. Projects, editor files, and persistent tool data share this capacity.
 
 ## Workspace image cache
 

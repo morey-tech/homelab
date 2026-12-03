@@ -59,7 +59,9 @@ spec:
     storage:
       pvcStrategy: per-workspace
       perWorkspaceStrategyPvcConfig:
-        claimSize: 5Gi
+        # Projects, editor files, and persistent tool data share this PVC.
+        # A full volume prevents project-clone from starting the workspace.
+        claimSize: 20Gi
         storageClass: lvms-vg-nvme
         storageAccessMode:
           - ReadWriteOnce
