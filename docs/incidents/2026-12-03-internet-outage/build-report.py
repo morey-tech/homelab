@@ -18,7 +18,7 @@ import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
-from reportlab.platypus import CondPageBreak, Image, Paragraph, SimpleDocTemplate, Spacer
+from reportlab.platypus import Image, PageBreak, Paragraph, SimpleDocTemplate, Spacer
 
 ROOT = Path(__file__).resolve().parent
 META = json.loads((ROOT / 'metadata.json').read_text())
@@ -209,9 +209,7 @@ for index, w in enumerate(META['chart_windows'], 1):
     axes[4].set_ylabel('Uptime (hours)')
     plot(axes[5], modem_health.values, 'Modem API', color=colors[1], drawstyle='steps-post')
     plot(axes[5], series['ping_scrape_success'], 'Ping exporter scrape', color=colors[0], gap=20, drawstyle='steps-post')
-    plot(axes[5], [(t, float(v == 1)) for t, v in series['wan_link_status']],
-         'WAN Ethernet up', color=colors[3], drawstyle='steps-post')
-    axes[5].set_ylabel('Health / link up')
+    axes[5].set_ylabel('Collection success')
     axes[5].set_yticks([0, 1])
     axes[5].set_ylim(-.08, 1.15)
     for ax in axes:
@@ -222,8 +220,8 @@ for index, w in enumerate(META['chart_windows'], 1):
         ax.set_xlim(local(start), local(end))
     axes[-1].xaxis.set_major_formatter(mdates.DateFormatter('%m-%d\n%H:%M' if w['date_ticks'] else '%H:%M', tz=TZ))
     axes[-1].set_xlabel(w['axis_label'])
-    caption = 'Red: approximate shared Internet interruption'
-    fig.suptitle(f"{w['title']} | 3 December 2026\n{caption}", fontsize=12)
+    caption = 'Red: approximate shared interruption (including onset uncertainty)'
+    fig.suptitle(f"{w['title']}\n{caption}", fontsize=12)
     path = ROOT / w['output']
     fig.savefig(path, dpi=150)
     plt.close(fig)
@@ -238,15 +236,17 @@ styles['Heading2'].keepWithNext = True
 story = []
 for i, block in enumerate((ROOT / 'analysis.txt').read_text().strip().split('\n\n')):
     if i == 0:
-        story.append(Paragraph(escape(block), styles['Title']))
+        story.append(Paragraph(escape(block).replace('\n', '<br/>'), styles['Title']))
         continue
     heading, body = block.split('\n', 1)
+    if heading == 'Local network and modem evidence':
+        story.append(PageBreak())
     story.append(Paragraph(escape(heading), styles['Heading2']))
     for paragraph in body.split('\n'):
         story.append(Paragraph(escape(paragraph), styles['BodyText']))
         story.append(Spacer(1, 3))
 for path in charts:
-    story.extend([CondPageBreak(700), Image(str(path), width=511, height=511 * 11 / 8.5)])
+    story.extend([PageBreak(), Image(str(path), width=511, height=511 * 11 / 8.5)])
 
 
 def footer(canvas, doc):
@@ -257,6 +257,6 @@ def footer(canvas, doc):
 
 SimpleDocTemplate(str(ROOT / 'outage-correlation.pdf'), pagesize=A4, rightMargin=42,
                   leftMargin=42, topMargin=36, bottomMargin=42,
-                  title='TekSavvy Internet outage on 3 December 2026').build(
+                  title='TekSavvy Internet interruption on 3 December 2026').build(
                       story, onFirstPage=footer, onLaterPages=footer)
 print(f'Generated {len(rows)} CSV rows, summary, {len(charts)} charts and PDF.')

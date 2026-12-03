@@ -2,7 +2,7 @@
 
 An Internet interruption lasted approximately **21 minutes**, from around **16:29:40 to 16:50:30 EST on December 3, 2026** (**21:29:40–21:50:30 UTC**). Multiple public destinations failed together while the monitored local pfSense gateway remained reachable. **The operator confirms no modem power cycle, pfSense restart or other network change; the connection recovered without intervention.**
 
-Use the [PDF report](outage-correlation.pdf) as the attachment and the [follow-up email draft](follow-up-email.txt) to reply to the existing TekSavvy correspondence. The draft has not been sent.
+Use the [PDF report](outage-correlation.pdf) as the attachment to the existing TekSavvy correspondence. It follows the November 30 report's structure: summary and timeline on page one, local network/modem evidence and the support investigation request on page two, and a full-page correlation chart on page three.
 
 ## Timeline
 
@@ -38,7 +38,6 @@ The [original Grafana window](https://grafana.apps.ocp-mgmt.rh-lab.morey.tech/d/
 | File | Purpose |
 |---|---|
 | [outage-correlation.pdf](outage-correlation.pdf) | Analysis and correlation chart for the support follow-up |
-| [follow-up-email.txt](follow-up-email.txt) | Unsent draft for the existing TekSavvy email thread |
 | [analysis.txt](analysis.txt) | Detailed timeline, operator confirmation, findings and interpretation limits |
 | [outage-correlation.png](outage-correlation.png) | Six-panel chart of the exact supplied dashboard window |
 | [minute-correlation.csv](minute-correlation.csv) | Complete minute grid with UTC/EST and per-field source timestamps; unknown values remain blank |
@@ -61,7 +60,7 @@ XDG_CACHE_HOME=/tmp/incident-cache MPLCONFIGDIR=/tmp/incident-matplotlib \
 
 Only dependency installation requires network access. Generation uses the saved evidence and narrative. It validates successful matrix responses, unique ordered timestamps, export bounds and service target counts. Rates exclude counter decreases and gaps over 90 seconds; modem rates also require successful collection at both endpoints. The narrative in `analysis.txt` is maintained separately.
 
-Validation checked all 65 CSV rows against the raw loss samples, source-time alignment, service failure counts, onset/recovery boundaries, WAN rates and summary statistics, modem collection gaps, uptime continuity and scrape health. The original exports are preserved byte for byte. JSON parsing, Python syntax, local links, PNG integrity and the three-page PDF passed checks; the chart was visually reviewed. Provider-side fault attribution remains a request for TekSavvy. No GitOps deployment checks apply to these documentation-only changes.
+Validation checked all 65 CSV rows against the raw loss samples, source-time alignment, service failure counts, onset/recovery boundaries, WAN rates and summary statistics, modem collection gaps, uptime continuity and scrape health. The original exports are preserved byte for byte. JSON parsing, Python syntax, local links, PNG integrity and the three-page PDF passed checks; the chart and all PDF pages were visually reviewed. The layout revision preserves the raw evidence, CSV and summary byte for byte. Provider-side fault attribution remains a request for TekSavvy. No GitOps deployment checks apply to these documentation-only changes.
 
 To repeat the read-only export while the history remains retained:
 

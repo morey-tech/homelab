@@ -23,7 +23,7 @@
       "from": "2026-12-03T21:20:43.857Z",
       "to": "2026-12-03T22:00:15.556Z",
       "grafana_url": "https://grafana.apps.ocp-mgmt.rh-lab.morey.tech/d/internet-quality/internet-quality?from=2026-12-03T21:20:43.857Z&to=2026-12-03T22:00:15.556Z&timezone=browser&refresh=30s",
-      "title": "Internet outage correlation",
+      "title": "TekSavvy Internet interruption",
       "output": "outage-correlation.png",
       "axis_label": "3 December 2026 - Eastern Standard Time (UTC-05:00)",
       "date_ticks": false
