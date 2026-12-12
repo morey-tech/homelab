@@ -7,7 +7,7 @@ ACS Central runs on `ocp-mgmt`; Sensor and Collector on `ocp-home` report worklo
 | [ACS portal](https://acs.apps.ocp-mgmt.rh-lab.morey.tech) | Browser/API access through a reencrypt route using the cluster ingress certificate |
 | `acs-grpc.apps.ocp-mgmt.rh-lab.morey.tech:443` | Sensor connection through a passthrough route; preserves ACS TLS authentication |
 
-Central DB requests 100 GiB and Scanner V4 DB requests 50 GiB on `lvms-vg-nvme`. This is node-local storage: databases cannot move to another node with their data after node loss. Back up Central separately. Scanner settings otherwise retain operator defaults. No SecuredCluster is installed on `ocp-mgmt`; this setup observes `ocp-home` workloads.
+Central DB and Scanner V4 DB each request 100 GiB on `lvms-vg-nvme`. This is node-local storage: databases cannot move to another node with their data after node loss. Back up Central separately. Scanner settings otherwise retain operator defaults. No SecuredCluster is installed on `ocp-mgmt`; this setup observes `ocp-home` workloads.
 
 ## GitOps deployment
 

@@ -28,5 +28,5 @@ spec:
       persistence:
         persistentVolumeClaim:
           claimName: scanner-v4-db
-          size: 50Gi
+          size: 100Gi
           storageClassName: lvms-vg-nvme
