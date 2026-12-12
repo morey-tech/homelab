@@ -1,75 +1,91 @@
-# Hitron modem exporter
+# Hitron CODA bridge modem
 
-The `modem-exporter` Deployment collects bridge-mode telemetry from the Hitron CODA5610Q at `http://192.168.100.1`. Alloy scrapes `modem-exporter.monitoring.svc:9780/metrics` every 60 seconds with `job="modem",instance="hitron"` and forwards it to infrastructure Prometheus. Use Grafana's **Infrastructure** data source to query these metrics. The [Internet Quality dashboard](../internet/README.md) places modem packet rates beneath the matching pfSense bandwidth panels and compares uptime and collection health on shared panels. Additional panels show poll duration, last-success age, errors/logins, and model/firmware/mode. No alerts are added.
+The [Internet Quality dashboard](https://grafana.apps.ocp-mgmt.rh-lab.morey.tech/d/internet-quality) combines pfSense traffic and connectivity checks with measurements from the [bridge modem](http://192.168.100.1/index.html#status_system/m/1/s/0). Use Grafana Explore with the **Infrastructure** data source and `{job="modem",instance="hitron"}`.
 
-## Collection and authentication
+## Collection
 
-[exporter.py](exporter.py) runs on the official Python 3.13 slim image using only the standard library; no runtime package installation or separate image build is required. A generated ConfigMap contains the source. One background worker polls every 60 seconds; HTTP scrapes read its cached result and never cause additional modem requests. The Deployment uses `Recreate` to avoid overlapping login sessions during rollouts.
+The [exporter](exporter.py) polls the modem every 60 seconds with unauthenticated HTTP GET requests. It uses the Python standard library, a five-second timeout per request and a 256 KiB response limit. It disables proxies and redirects. The modem needs no username, password, cookie or admin account. The previous ExternalSecret and Secret mount have been removed from the manifests.
 
-[External Secrets](../modem-credentials.yaml) reads username and password from Bitwarden Login item `769bd8e4-500b-4cf6-899f-b47c013712b2` through `bitwarden-login`, producing `modem-login-v1`. Both values are mounted as files and read again on the next login, so projected Secret updates do not require an exporter restart. The refresh interval is one hour, after the existing Bitwarden cache has synchronized. Credential values never enter Git, scrape URLs, metric labels, or logs.
+Alloy independently scrapes the cached result from `modem-exporter.monitoring.svc:9780/metrics` every minute and forwards samples to infrastructure Prometheus. Refreshing Grafana never contacts the modem. The [Deployment and NetworkPolicy](../modem-exporter.yaml) allow only Alloy ingress to port 9780 and modem egress to `192.168.100.1:80`. The exporter runs as one restricted pod with a read-only root filesystem and no service account token.
 
-The firmware uses `POST /1/Device/Users/Login` with a form-encoded `model` containing JSON. The exporter matches the login page's legacy JavaScript `escape()` encoding, including special and Unicode characters. Status comes from `GET /1/Device/Router/SysInfo`. HTTP 200 can contain the login page: JSON and application status are checked, with at most one login attempt and one status retry per poll. Session cookies remain in memory; valid sessions are reused. The live modem accepted this flow using the specified Bitwarden item, and two consecutive collections required only one login.
+| Modem page | Read under `/data/` | Captured data |
+|---|---|---|
+| [System](http://192.168.100.1/index.html#status_system/m/1/s/0) | `getSysInfo.asp`, `system_model.asp` | System uptime in seconds and model, hardware and firmware in `hitron_info` |
+| [Provisioning](http://192.168.100.1/index.html#status_process/m/1/s/1) | `getCMInit.asp` | Boot stages, ranging, DHCP, time, configuration, registration, access, traffic, EAE, BPI and TEK |
+| [DOCSIS WAN](http://192.168.100.1/index.html#status_docsis/m/1/s/2) | `getCmDocsisWan.asp` | Access and lease duration |
+| Downstream and upstream | `dsinfo.asp`, `usinfo.asp` | Channel counts, frequency, modulation, power, downstream SNR, octets and FEC counters, upstream bandwidth and mode |
+| OFDM downstream | `dsofdminfo.asp` | Receiver count, FFT type, subcarrier zero frequency, PLC / NCP / MDC1 locks, PLC power, SNR, octets and FEC counters |
+| OFDMA upstream | `usofdminfo.asp` | Channel state, FFT size, frequency, bandwidth, attenuation and reported powers. Disabled slots retain state only |
+| [Event log](http://192.168.100.1/index.html#status_log/m/1/s/3) | `status_log.asp` | Buffer size, entries by numeric code and priority, newly observed events by priority and structured pod logs |
+| [Ethernet link](http://192.168.100.1/index.html#link_status/m/1/s/5) | `getLinkStatus.asp` | Carrier, negotiated speed and duplex by LAN port |
+| [Real-time spectrum](http://192.168.100.1/index.html#advanced_spectrum/m/1/s/6) | `getSpectrumRtData.asp?callback=hitron` | Latest frame age, power and modulation error ratio (MER) per frequency in MHz |
 
-HTTP is intentional because the bridge-mode management interface is available that way. The pod's egress policy allows only TCP/80 to `192.168.100.1/32`; proxy discovery and HTTP redirects are disabled. Ingress allows only Alloy on port 9780. There is no Route. The pod uses `restricted-v2`, a read-only root filesystem, dropped capabilities, and no mounted service-account token.
+On December 12, 2026, the replacement identified itself as **CODA**, hardware **1A**, firmware **7.3.5.3.1b6**. The system page returns `TODO` for packet counters and reports a single system uptime. The dashboard uses pfSense `ix2` for throughput. Historical incident reports retain their original interface uptime and packet metrics. DOCSIS octets and FEC counters belong to individual channels and can reset. OFDMA values without documented units retain the firmware scale.
 
-## Metrics and interpretation
+The real-time monitor's Start button schedules browser reads. The same data is available without a browser through a JSONP GET. The exporter checks the wrapper and decodes only JSON. It reads the newest frame once per poll, checks the time of day against the modem clock across midnight and rejects stale frames. It does not trigger spectrum scans, constellation captures, counter resets or event clearing.
 
-| Metric | Meaning |
-|--------|---------|
-| `hitron_collection_success` | 1 for a successful, fresh modem poll; 0 for authentication, transport, payload, or freshness failure |
-| `hitron_last_success_timestamp_seconds` | Last successful collection in Unix seconds; 0 before any success |
-| `hitron_collection_duration_seconds` | Duration of the last completed poll |
-| `hitron_collection_errors_total` | Failed polls since exporter startup |
-| `hitron_login_attempts_total` | Login requests since exporter startup |
-| `hitron_interface_uptime_seconds{interface="lan\|wan"}` | Firmware-reported interface uptime; a decrease indicates a reset of that field, not yet proven to be a full modem reboot |
-| `hitron_wan_packets_total{direction="receive\|transmit"}` | Firmware-reported WAN packet counters; exact coverage in bridge mode still requires validation |
-| `hitron_info{model,firmware,mode}` | Model, software version, and bridge/router mode; value 1 |
+## Troubleshooting an outage
 
-Serial numbers, MAC/IP addresses, credentials, and arbitrary API fields are excluded. The formatted `M Bytes`/`G Bytes` totals are omitted because they are rounded and their scaling and bridge-mode coverage have not been verified. Keep using pfSense's exact interface octet counters for throughput. Neither captured page exposed DOCSIS power, SNR/MER, channel lock, corrected/uncorrectable codewords, or event logs; this exporter does not invent those measurements.
-
-Failed polls remove the previous modem telemetry from `/metrics`; stale values are never presented as current successful data. The last-success timestamp and exporter counters remain available. Results also expire after 150 seconds without a completed poll. `/healthz` tracks worker progress, independently of modem availability: an unreachable modem does not cause restart loops. A worker stalled for 180 seconds fails health checks.
-
-`up{job="modem"}` measures Alloy's access to the exporter, while `hitron_collection_success` measures its access to valid modem telemetry. A missing scrape or failed login is not by itself proof of an ISP outage. Compare these metrics with LAN pings, Internet pings, DNS/HTTPS checks, and pfSense WAN counters.
-
-Example Grafana Explore queries:
+`up{job="modem"}` tracks Alloy's scrape of the exporter. `hitron_collection_success` requires a complete fresh poll. Check individual sources to see which readings are still available. A failed page loses its cached readings immediately on completion of the poll. Spectrum freshness also depends on the system clock. The cache expires after 150 seconds and `/healthz` fails if the worker stops completing polls for 180 seconds. A modem outage alone does not cause a restart loop.
 
 ```promql
-hitron_collection_success{job="modem"}
+hitron_source_success{job="modem"} == 0
 ```
 
 ```promql
-hitron_interface_uptime_seconds{job="modem"}
+time() - (hitron_source_last_success_timestamp_seconds{job="modem"} > 0)
 ```
 
 ```promql
-rate(hitron_wan_packets_total{job="modem"}[5m])
+hitron_provisioning_info{job="modem"}
 ```
+
+```promql
+increase(hitron_downstream_uncorrectable_total{job="modem"}[5m])
+```
+
+Compare a drop in channel count, loss of lock or changes in signal and errors with public ping, direct DNS, HTTPS and local gateway observations. A missing poll leaves a gap. An Ethernet link can remain up through a DOCSIS interruption. A disabled OFDMA slot can be normal.
+
+### Event details
+
+[Event handling](events.py) writes JSON to standard output. Save available records promptly during an incident. The following example extracts only modem events from the last six hours using the OpenShift CLI and jq.
+
+```bash
+oc -n monitoring logs deployment/modem-exporter --since=6h \
+  | jq -Rc 'fromjson? | select(.source == "hitron_docsis")' > modem-events.jsonl
+```
+
+- `observed_utc` records when the exporter saw an event. `modem_time` preserves the device clock, which can start in 1970. Events can predate the modem swap.
+- The first successful snapshot after each exporter start has `baseline=true`. The new-event counters exclude it. Subsequent snapshots compare the modem time, code, priority and redacted message with the last successful poll. Changing row numbers do not create events. `occurrences` preserves repeated identical entries within a snapshot.
+- The exporter removes the modem identifier trailer, configuration filenames and common address formats. Messages stay out of metric labels. Review exported records before sharing. Events that rotate out of the device buffer between successful polls can be missed.
+- Prometheus retains numeric history under its [existing retention policy](../README.md#services-and-storage). Message text is subject to OpenShift pod log rotation and pod replacement. There is no separate archive in this deployment. For centralized retention, select the `monitoring` namespace and `app=modem-exporter` in an [OpenShift Logging ClusterLogForwarder](https://docs.redhat.com/en/documentation/red_hat_openshift_logging/6.4/html-single/configuring_logging/configuring_logging) once a log destination is available.
 
 ## Validation and rollout
 
+From the repository root, with Python 3.12+, PyYAML, Kustomize and promtool on PATH, run the local tests.
+
 ```bash
 python3 kubernetes/ocp-mgmt/applications/monitoring/scripts/test-modem-exporter.py
+python3 kubernetes/ocp-mgmt/applications/monitoring/scripts/test-internet.py
 kustomize build kubernetes/ocp-mgmt/applications/monitoring
 ```
 
-Tests use a local fake HTTP modem with synthetic credentials. They cover login formatting, cookies, expiry and renewal, failed login, login without an effective session, redirects, credential rotation, stale/failed collection, numeric validation, label escaping, field exclusions, and rendered Secret/ConfigMap wiring. Live read-only status collection with the Bitwarden-backed login was verified from the workspace. Server-side resource validation is non-persisting; the exporter has not been deployed as part of these checks.
-
-After review, approved commits, human push, and Argo CD reconciliation:
+The tests use synthetic responses and a loopback HTTP server. They check read-only polling, spectrum decoding, outages, event redaction, cache expiry, rendered wiring and dashboard queries. After review, push and Argo CD reconciliation, verify the rollout and live samples.
 
 ```bash
-oc -n monitoring get externalsecret modem-login-v1
 oc -n monitoring rollout status deployment/modem-exporter
 oc -n monitoring rollout status deployment/alloy
-oc -n monitoring logs deployment/modem-exporter --tail=30
+oc -n monitoring rollout status deployment/grafana
+oc -n monitoring get externalsecret,secret --field-selector metadata.name=modem-login-v1
 oc -n monitoring port-forward service/prometheus 19090:9090
 ```
 
-In another terminal:
+Check that the old credential resources are gone. In another terminal, wait for one complete poll and scrape, then check source health and live measurements.
 
 ```bash
-curl -fsSG http://127.0.0.1:19090/api/v1/query --data-urlencode 'query=up{job="modem"}'
-curl -fsSG http://127.0.0.1:19090/api/v1/query --data-urlencode 'query=hitron_collection_success{job="modem"}'
-curl -fsSG http://127.0.0.1:19090/api/v1/query --data-urlencode 'query=hitron_interface_uptime_seconds{job="modem"}'
+curl -fsSG http://127.0.0.1:19090/api/v1/query --data-urlencode 'query=hitron_source_success{job="modem"}'
+curl -fsSG http://127.0.0.1:19090/api/v1/query --data-urlencode 'query=hitron_spectrum_mer_db{job="modem"}'
+curl -fsSG http://127.0.0.1:19090/api/v1/query --data-urlencode 'query=hitron_event_log_size{job="modem"}'
 ```
 
-Confirm Secret synchronization, image startup under the assigned UID, egress to the modem from the scheduled monitoring node, stable session reuse, and fresh samples in Prometheus. Actual new-ServiceAccount admission, NetworkPolicy enforcement, and end-to-end collection remain deployment checks. Observe natural modem reconnects to establish uptime reset semantics; do not deliberately disrupt the WAN for validation.
+Verify event output and the [dashboard](../internet/README.md) alongside live channel and link status. Future outage reports should preserve the event records with the incident window and note any collector restart.

@@ -201,7 +201,7 @@ prometheus.scrape "pfsense" {
 	forward_to      = [prometheus.remote_write.infrastructure.receiver]
 }
 
-// The exporter polls the modem once per minute and keeps login state private.
+// The exporter polls the bridge modem once per minute and caches each status source.
 prometheus.scrape "modem" {
 	targets = [{
 		__address__ = "modem-exporter.monitoring.svc:9780",

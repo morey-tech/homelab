@@ -81,9 +81,6 @@ spec:
         - name: config
           mountPath: /opt/modem
           readOnly: true
-        - name: credentials
-          mountPath: /etc/modem-credentials
-          readOnly: true
         command:
         - python3
         - -B
@@ -92,9 +89,6 @@ spec:
       - name: config
         configMap:
           name: modem-exporter-config
-      - name: credentials
-        secret:
-          secretName: modem-login-v1
 ---
 apiVersion: v1
 kind: Service

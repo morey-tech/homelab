@@ -2,7 +2,7 @@
 
 Grafana, infrastructure Prometheus, Grafana Alloy, Blackbox Exporter, and SmokePing Prober are hosted in the `monitoring` namespace on `ocp-mgmt`. The application ApplicationSet explicitly enables this directory.
 
-The [Hitron modem exporter](modem/README.md) adds modem API collection health, LAN/WAN uptime, WAN packet counters, and firmware/mode information to the Infrastructure data source. It authenticates using the existing Bitwarden/External Secrets integration and polls once per minute.
+The [Hitron modem exporter](modem/README.md) reads the bridge modem's unauthenticated status pages once per minute. Internet Quality shows DOCSIS provisioning, signal levels, channel locks, FEC counters, spectrum power and MER, Ethernet status, system uptime and event counts. Redacted event details go to the OpenShift pod log.
 
 The [Homelab Overview](https://grafana.apps.ocp-mgmt.rh-lab.morey.tech/d/homelab-overview) has three rows of CPU, memory, and network traffic graphs for OCP Home, OCP Management, and `qnap-01`. Cluster CPU/memory graphs show one line per node. Each network graph shows receive and transmit rates in bits per second, averaged over five minutes. OCP Home uses `bond0` only; OCP Management sums the monitored physical Ethernet interfaces per node, with separate receive/transmit lines for each node. These are interface totals, not unique cluster-wide traffic: traffic between nodes appears at both endpoints. Interface details and GPU metrics are available on the dedicated cluster dashboards. QNAP uses `bond0` only. QNAP CPU shows only the overall value by default; eight logical-processor lines remain available in the legend (Ctrl/Cmd-click to add one). QNAP memory shows used, available, free, cache, and buffers as separate percentages with two decimal places; these counters overlap and are not stacked. ZFS ARC is not exposed by the supplied SNMP MIB and remains deferred. CPU and memory panels use percentage scales; network traffic scales to Kbit/s, Mbit/s, or Gbit/s. All nine panels use a shared six-hour window and a 30-second dashboard refresh (QNAP samples arrive every 60 seconds). Missing telemetry appears as gaps. The dashboard reuses the existing data sources and guarded queries; it does not copy cluster metrics into infrastructure Prometheus. Use the **Homelab dashboards** dropdown to open the detailed dashboards, or append `?kiosk` for a wall display.
 
@@ -108,6 +108,7 @@ The dashboard's **NAS** dropdown switches all panels between `qnap-01` and `qnap
 | Alloy | 1.20.1 | 5 GiB | `alloy.monitoring.svc:12345` |
 | Blackbox Exporter | 0.29.0 | None | `blackbox-exporter.monitoring.svc:9115` |
 | SmokePing Prober | 0.12.0 | None | `smokeping-prober.monitoring.svc:9374` (Alloy only) |
+| Hitron modem exporter | Python 3.13 slim | None | `modem-exporter.monitoring.svc:9780` (Alloy only) |
 | Tautulli JSON Exporter | 0.8.0 | None | `tautulli-exporter.monitoring.svc:7979` (Alloy only) |
 
 All persistent volumes use `lvms-vg-nvme`. Required node affinity limits every workload to `ms-02` or `ms-04`; `ms-03` has no configured NVMe volume group, and `tr-gpu` is reserved for other workloads. OpenShift assigns the UID and volume group through the explicitly required `restricted-v2` SCC; no fixed UID, privileged init container, host mount, or extra SCC is required.
