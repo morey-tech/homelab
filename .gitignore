@@ -8,3 +8,6 @@ kubernetes/**/**/bitwarden-secret.yaml
 **/*.htpasswd
 # Local ACS bootstrap credential; never commit registration tokens.
 /ocp-home-cluster-registration-secret.yaml
+# Local test directories at any depth; existing tracked files stay tracked.
+test/
+tests/
