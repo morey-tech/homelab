@@ -101,83 +101,127 @@ def build():
     p['options'] = {'mergeValues': True, 'showValue': 'never', 'rowHeight': 0.8,
                     'legend': {'displayMode': 'list', 'placement': 'bottom'}, 'tooltip': {'mode': 'single'}}
 
-    # Preserve existing panel IDs, including the full-width service timeline.
-    # Insert modem context below WAN traffic, with upload/download columns aligned.
+    # Keep panel 13 for the full-width service timeline. Match power to WAN direction.
     service_timeline = p
 
     def fresh(metric, job='modem', instance='hitron', extra=''):
         selector = f'{metric}{{job="{job}",instance="{instance}"{extra}}}'
-        return f'({selector} and (time() - timestamp({selector}) < 180))'
+        return f'({selector} and (time() - timestamp({selector}) < 90))'
 
     modem_up = fresh('up')
-    modem_success = fresh('hitron_collection_success')
-    modem_recent = fresh('hitron_last_success_timestamp_seconds')
-    modem_valid = (f'({modem_up} == 1) and on(job, instance) ({modem_success} == 1) '
-                   f'and on(job, instance) ({modem_recent} > 0) '
-                   f'and on(job, instance) (time() - {modem_recent} < 150)')
+    pf_up = fresh('up', 'pfsense', 'pfsense')
 
-    def observed(expr):
-        return f'({expr}) and on(job, instance) ({modem_valid})'
+    def scraped(expr):
+        return f'({expr}) and on(job, instance) ({modem_up} == 1)'
 
-    def modem_panel(title, expressions, unit, description, **kwargs):
+    def observed(source, metric, *, increase=False):
+        # Each page can fail independently, especially during an outage.
+        selector = f',source="{source}"'
+        success = fresh('hitron_source_success', extra=selector)
+        last = fresh('hitron_source_last_success_timestamp_seconds', extra=selector)
+        current = fresh('hitron_' + metric)
+        if increase:
+            current = (f'increase(hitron_{metric}{{job="modem",instance="hitron"}}[5m]) '
+                       f'and {current}')
+        return scraped(f'({current}) and on(job, instance) ({success} == 1) '
+                       f'and on(job, instance) (time() - {last} < 150)')
+
+    def modem_panel(title, expressions, unit, description, *, signed=False, **kwargs):
         p = panel(title, expressions, unit, description, **kwargs)
         index = len(panels) - 14
         p['gridPos'].update(x=12 * (index % 2), y=42 + 7 * (index // 2))
-        # Do not display an earlier successful value as the latest reading.
+        if signed:
+            del p['fieldConfig']['defaults']['min']
         p['options']['legend']['calcs'] = ['last', 'max']
         return p
 
-    for direction, title in [('transmit', 'Modem WAN upload — packets'),
-                             ('receive', 'Modem WAN download — packets')]:
-        selector = f'hitron_wan_packets_total{{job="modem",instance="hitron",direction="{direction}"}}'
-        current = fresh('hitron_wan_packets_total', extra=f',direction="{direction}"')
-        modem_panel(title, [(observed(f'rate({selector}[5m]) and {current}'),
-                             f'Hitron {direction}')], 'pps',
-                    'Five-minute packet rate, aligned beneath the matching pfSense WAN bit-rate panel. '
-                    'Packet counts and bits/s are different units, not interchangeable throughput measurements. '
-                    'Bridge-mode counter coverage is not yet verified. Failed or stale collection creates gaps.')
+    def status(title, expressions, description, off, on):
+        p = modem_panel(title, expressions, 'short', description, kind='state-timeline', maximum=1)
+        p['fieldConfig']['defaults']['mappings'] = [{'type': 'value', 'options': {
+            '0': {'text': off, 'color': 'orange'}, '1': {'text': on, 'color': 'green'}}}]
+        p['options'] = {'mergeValues': True, 'showValue': 'never', 'rowHeight': 0.8,
+                        'legend': {'displayMode': 'list', 'placement': 'bottom'},
+                        'tooltip': {'mode': 'single'}}
 
-    pf_up = fresh('up', 'pfsense', 'pfsense')
+    modem_panel('Upstream power', [(observed('upstream', 'upstream_power_dbmv'), 'US {{channel}}')],
+                'suffix:dBmV', 'Transmit power on each ATDMA channel. OFDMA reports separate values.', signed=True)
+    modem_panel('Downstream power', [
+        (observed('downstream', 'downstream_power_dbmv'), 'DS {{channel}}'),
+        (observed('ofdm', 'ofdm_power_dbmv'), 'OFDM {{receiver}} PLC'),
+    ], 'suffix:dBmV', 'Receive power by downstream channel and OFDM PLC.', signed=True)
     modem_panel('Modem / pfSense uptime', [
-        (observed(fresh('hitron_interface_uptime_seconds')), 'Hitron {{interface}} uptime'),
+        (observed('system', 'system_uptime_seconds'), 'Hitron system uptime'),
         (f'{fresh("sysUpTime", "pfsense", "pfsense")} and on(job, instance) ({pf_up} == 1)',
          'pfSense SNMP agent uptime'),
-    ], 's', 'Compare resets on a shared time axis. Hitron LAN/WAN uptime reset semantics are unverified. '
-       'pfSense sysUpTime is SNMP agent uptime, not firewall uptime: a service restart can reset it independently.')
-    health = modem_panel('Modem / pfSense collection health', [
-        (pf_up, 'pfSense SNMP scrape'),
-        (modem_up, 'Modem exporter scrape'),
-        (f'{modem_success} and on(job, instance) ({modem_up} == 1)', 'Modem API collection'),
-    ], 'short', 'Scrape health and modem API collection are separate. An API failure can mean authentication, '
-       'transport or payload failure; it does not prove an ISP outage. Missing or stale samples stay unknown.',
-       kind='state-timeline', maximum=1)
-    health['fieldConfig']['defaults']['mappings'] = [{'type': 'value', 'options': {
-        '0': {'text': 'Failed', 'color': 'red'}, '1': {'text': 'Successful', 'color': 'green'}}}]
-    health['options'] = {'mergeValues': True, 'showValue': 'never', 'rowHeight': 0.8,
-                         'legend': {'displayMode': 'list', 'placement': 'bottom'},
-                         'tooltip': {'mode': 'single'}}
+    ], 's', 'Compare system uptime on the modem with SNMP agent uptime on pfSense. '
+       'Restarting the SNMP agent can reset its uptime independently of the firewall.')
+    status('Modem / pfSense collection health', [
+        (pf_up, 'pfSense SNMP scrape'), (modem_up, 'Modem exporter scrape'),
+        (scraped(fresh('hitron_collection_success')), 'Complete modem poll'),
+        (scraped(fresh('hitron_source_success')), 'Page · {{source}}'),
+    ], 'Failed pages leave gaps only for their own readings. Compare failures with service reachability.',
+       'Failed', 'Successful')
     modem_panel('Modem API collection duration', [
-        (f'{fresh("hitron_collection_duration_seconds")} and on(job, instance) ({modem_up} == 1)', 'Collection duration'),
-    ], 's', 'Duration of the most recently completed poll, including failed polls and login retries. '
-       'Not ping RTT. Available while the exporter is reachable, even when modem collection fails.')
+        (scraped(fresh('hitron_collection_duration_seconds')), 'Poll duration'),
+    ], 's', 'Elapsed time for all status requests, including failed requests.')
+    recent = fresh('hitron_last_success_timestamp_seconds')
     modem_panel('Modem last successful collection age', [
-        (f'(time() - ({modem_recent} > 0)) and on(job, instance) ({modem_up} == 1)', 'Age of last success'),
-    ], 's', 'Continues rising during modem API failures while exporter collection is working. '
-       'Unknown before the first successful poll or when the exporter scrape is failed/stale.')
-    modem_panel('Modem collection errors / logins', [
-        (f'increase({metric}{{job="modem",instance="hitron"}}[5m]) '
-         f'and {fresh(metric)} and on(job, instance) ({modem_up} == 1)', legend)
-        for metric, legend in [('hitron_collection_errors_total', 'Failed polls / 5m'),
-                               ('hitron_login_attempts_total', 'Login attempts / 5m')]
-    ], 'short', 'Estimated increases over five minutes, handling exporter counter resets. '
-       'Login spikes can identify session renewal; no credential values are exposed.')
-    info = modem_panel('Modem model / firmware / mode', [(observed(fresh('hitron_info')),
-                        '{{model}} · {{firmware}} · {{mode}}')], 'short',
-                       'Current model, firmware and operating mode. Unknown if collection is failed or stale.', kind='stat')
+        (scraped(f'time() - ({recent} > 0)'), 'Last complete poll'),
+    ], 's', 'Increases while any page fails. Unknown before the first complete poll.')
+    modem_panel('Modem collection errors', [
+        (scraped('increase(hitron_collection_errors_total{job="modem",instance="hitron"}[5m]) '
+                 f'and {fresh("hitron_collection_errors_total")}'), 'Incomplete polls / 5m'),
+    ], 'short', 'Estimated number of polls with at least one failed page over five minutes.')
+    info = modem_panel('Modem model and firmware', [(observed('system', 'info'),
+                        '{{model}} · HW {{hardware}} · FW {{firmware}}')], 'short',
+                       'Current model, hardware revision and software version.', kind='stat')
     info['targets'][0].update(instant=True, range=False)
     info['options'] = {'reduceOptions': {'calcs': ['last'], 'fields': '', 'values': False},
                        'textMode': 'name', 'colorMode': 'none', 'graphMode': 'none'}
-    service_timeline['gridPos']['y'] = 70
+
+    status('DOCSIS provisioning', [
+        (observed('provisioning', 'provisioning_success'), '{{stage}}'),
+        (observed('provisioning', 'traffic_enabled'), 'Traffic enabled'),
+        (observed('wan', 'docsis_access_permitted'), 'Network access permitted'),
+        (observed('provisioning', 'bpi_authorized'), 'BPI authorized'),
+        (observed('provisioning', 'tek_operational'), 'TEK operational'),
+    ], 'Boot, registration and access stages. Check hitron_provisioning_info for reported states.',
+       'Incomplete', 'Ready')
+    status('OFDM locks and OFDMA operation', [
+        (observed('ofdm', 'ofdm_locked'), 'DS {{receiver}} · {{component}}'),
+        (observed('ofdma', 'ofdma_operating'), 'US {{index}} · operating'),
+    ], 'An unused OFDMA slot can remain disabled on a healthy connection.', 'Inactive', 'Active')
+    modem_panel('OFDMA reported power', [
+        (observed('ofdma', 'ofdma_reported_power'), 'Index {{index}} · rep power'),
+        (observed('ofdma', 'ofdma_reported_power_1_6'), 'Index {{index}} · rep power1_6'),
+    ], 'short', 'Firmware values for enabled channels. The device does not label these units.', signed=True)
+    modem_panel('Downstream signal to noise ratio', [
+        (observed('downstream', 'downstream_snr_db'), 'DS {{channel}}'),
+        (observed('ofdm', 'ofdm_snr_db'), 'OFDM {{receiver}}'),
+    ], 'dB', 'SNR by downstream channel and OFDM receiver.', signed=True)
+    for counter in ['corrected', 'uncorrectable']:
+        modem_panel(f'Downstream {counter} errors', [
+            (observed('downstream', f'downstream_{counter}_total', increase=True), 'DS {{channel}}'),
+            (observed('ofdm', f'ofdm_{counter}_total', increase=True), 'OFDM {{receiver}}'),
+        ], 'short', 'Estimated FEC counter increase over five minutes. Compare changes within each channel.')
+    for metric, title, unit in [('power_dbmv', 'Spectrum power', 'suffix:dBmV'),
+                                ('mer_db', 'Spectrum modulation error ratio', 'dB')]:
+        modem_panel(title, [(observed('spectrum', 'spectrum_' + metric), '{{frequency_mhz}} MHz')],
+                    unit, 'Latest real-time monitor frame per poll. Frequencies are in MHz.', signed=True)
+    modem_panel('New DOCSIS events', [
+        (observed('events', 'events_observed_total', increase=True), '{{priority}}'),
+    ], 'short', 'Estimated increases over five minutes by priority. Excludes the initial log on each exporter start.')
+    modem_panel('DOCSIS event log contents', [
+        (observed('events', 'event_log_entries'), '{{priority}} · {{code}}'),
+    ], 'short', 'Number of matching entries in the modem buffer. Entries can predate installation.')
+    status('Modem Ethernet link', [
+        (observed('ethernet', 'ethernet_up'), 'Port {{port}} · link'),
+        (observed('ethernet', 'ethernet_full_duplex'), 'Port {{port}} · full duplex'),
+    ], 'Physical Ethernet connection between the modem and router.', 'No', 'Yes')
+    modem_panel('Modem Ethernet speed', [
+        ('8 * (' + observed('ethernet', 'ethernet_speed_bytes_per_second') + ')', 'Port {{port}}'),
+    ], 'bps', 'Negotiated Ethernet speed. Use the pfSense WAN graphs for traffic.')
+    service_timeline['gridPos']['y'] = max(p['gridPos']['y'] + p['gridPos']['h'] for p in panels)
     panels.sort(key=lambda p: (p['gridPos']['y'], p['gridPos']['x']))
 
     return {'uid': 'internet-quality', 'title': 'Internet Quality', 'schemaVersion': 39,
