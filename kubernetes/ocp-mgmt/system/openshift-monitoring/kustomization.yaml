@@ -5,3 +5,4 @@ resources:
   - cluster-monitoring-config.yaml
   - alertmanager-external-secret.yaml
   - grafana-metrics-rbac.yaml
+  - homelab-alerts.yaml

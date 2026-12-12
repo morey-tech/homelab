@@ -146,6 +146,8 @@ oc annotate externalsecret alertmanager-main -n openshift-monitoring \
 
 Make routing changes in Git; direct edits to `alertmanager-main` will be overwritten by ESO. Removing the ExternalSecret leaves the last configuration in place, so disable the Discord receivers in Git before removing the integration.
 
+[Homelab health alerts and the repair runbook](system/openshift-monitoring/README.md) cover application crash loops, pod readiness, unavailable Deployment replicas, low PVC space and missing telemetry for the four expected LVM pools. These `AlertingRule` resources evaluate existing platform metrics and route warning/critical notifications through the same Discord receivers. The runbook includes offline tests, human-run validation commands and the alert baseline to establish before Scanner storage and `vg-ai` repairs.
+
 ## NFS Storage
 
 The non-default `qnap-nvme` and `qnap-mass` StorageClasses dynamically provision per-PVC directories on `qnap-01.rh-lab.morey.tech:/storage-nvme` and `/storage-mass`, respectively. Both use the same `ocp-mgmt/` subdirectory layout beneath their export. They support `ReadWriteMany` across all four nodes and retain data when claims are deleted. Select `storageClassName: qnap-nvme` or `storageClassName: qnap-mass` in workload PVCs. Requested PVC sizes do not enforce directory quotas on NFS.

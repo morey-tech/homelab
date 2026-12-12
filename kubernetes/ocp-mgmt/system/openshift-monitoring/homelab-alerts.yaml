@@ -1,0 +1,132 @@
+apiVersion: monitoring.openshift.io/v1
+kind: AlertingRule
+metadata:
+  name: homelab-health
+spec:
+  groups:
+    - name: homelab-workloads
+      interval: 30s
+      rules:
+        # Complement the platform rules, which select only platform namespaces.
+        # Aggregate away scrape/replica labels to keep alert identities stable.
+        - alert: HomelabPodCrashLooping
+          expr: |
+            (
+              max by (namespace, pod, container) (
+                max_over_time(kube_pod_container_status_waiting_reason{job="kube-state-metrics",namespace!~"openshift-.*|kube-.*|default",reason="CrashLoopBackOff"}[5m])
+                or
+                max_over_time(kube_pod_init_container_status_waiting_reason{job="kube-state-metrics",namespace!~"openshift-.*|kube-.*|default",reason="CrashLoopBackOff"}[5m])
+              ) == 1
+            )
+            unless on (namespace, pod)
+              kube_pod_deletion_timestamp{job="kube-state-metrics"}
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Application container is crash looping
+            description: 'Container {{ $labels.container }} in {{ $labels.namespace }}/{{ $labels.pod }} has repeatedly entered CrashLoopBackOff for 10 minutes. Inspect its previous logs and volume capacity before restarting it.'
+            runbook_url: https://github.com/morey-tech/homelab/blob/main/kubernetes/ocp-mgmt/system/openshift-monitoring/README.md#workload-alerts
+        - alert: HomelabPodNotReady
+          expr: |
+            (
+              max by (namespace, pod) (
+                kube_pod_status_ready{job="kube-state-metrics",namespace!~"openshift-.*|kube-.*|default",condition=~"false|unknown"}
+              ) == 1
+              and on (namespace, pod)
+              max by (namespace, pod) (
+                kube_pod_status_phase{job="kube-state-metrics",phase=~"Pending|Running|Unknown"}
+              ) == 1
+            )
+            unless on (namespace, pod)
+              kube_pod_owner{job="kube-state-metrics",owner_kind="Job"}
+            unless on (namespace, pod)
+              kube_pod_deletion_timestamp{job="kube-state-metrics"}
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Application pod is not ready
+            description: 'Pod {{ $labels.namespace }}/{{ $labels.pod }} has not been ready for 15 minutes. Inspect pod conditions and events. Completed, failed, Job-owned and terminating pods are excluded.'
+            runbook_url: https://github.com/morey-tech/homelab/blob/main/kubernetes/ocp-mgmt/system/openshift-monitoring/README.md#workload-alerts
+        - alert: HomelabDeploymentReplicasUnavailable
+          expr: |
+            max by (namespace, deployment) (
+              kube_deployment_spec_replicas{job="kube-state-metrics",namespace!~"openshift-.*|kube-.*|default"}
+            )
+            >
+            max by (namespace, deployment) (
+              kube_deployment_status_replicas_available{job="kube-state-metrics",namespace!~"openshift-.*|kube-.*|default"}
+            )
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Application deployment has unavailable replicas
+            description: 'Deployment {{ $labels.namespace }}/{{ $labels.deployment }} has fewer available replicas than requested for 15 minutes. Inspect its rollout and dependent services. Deployments intentionally scaled to zero do not fire.'
+            runbook_url: https://github.com/morey-tech/homelab/blob/main/kubernetes/ocp-mgmt/system/openshift-monitoring/README.md#workload-alerts
+    - name: homelab-storage
+      interval: 30s
+      rules:
+        # Separate severity bands prevent duplicate notifications on recovery.
+        # A missing/unsupported volume metric is not evidence of free space.
+        - alert: HomelabPersistentVolumeSpaceLow
+          expr: |
+            (
+              min by (namespace, persistentvolumeclaim) (
+                kubelet_volume_stats_available_bytes{job="kubelet",metrics_path="/metrics",namespace!~"openshift-.*|kube-.*|default"}
+                /
+                (kubelet_volume_stats_capacity_bytes{job="kubelet",metrics_path="/metrics",namespace!~"openshift-.*|kube-.*|default"} > 0)
+              ) < 0.15
+              and
+              min by (namespace, persistentvolumeclaim) (
+                kubelet_volume_stats_available_bytes{job="kubelet",metrics_path="/metrics",namespace!~"openshift-.*|kube-.*|default"}
+                /
+                (kubelet_volume_stats_capacity_bytes{job="kubelet",metrics_path="/metrics",namespace!~"openshift-.*|kube-.*|default"} > 0)
+              ) >= 0.03
+            )
+            unless on (namespace, persistentvolumeclaim)
+              kube_persistentvolumeclaim_access_mode{job="kube-state-metrics",access_mode="ReadOnlyMany"} == 1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Application volume has less than 15% free space
+            description: 'PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} has {{ $value | humanizePercentage }} free space. Plan supported expansion or application-managed retention; do not delete database files.'
+            runbook_url: https://github.com/morey-tech/homelab/blob/main/kubernetes/ocp-mgmt/system/openshift-monitoring/README.md#volume-space-alerts
+        - alert: HomelabPersistentVolumeSpaceLow
+          expr: |
+            (
+              min by (namespace, persistentvolumeclaim) (
+                kubelet_volume_stats_available_bytes{job="kubelet",metrics_path="/metrics",namespace!~"openshift-.*|kube-.*|default"}
+                /
+                (kubelet_volume_stats_capacity_bytes{job="kubelet",metrics_path="/metrics",namespace!~"openshift-.*|kube-.*|default"} > 0)
+              ) < 0.03
+            )
+            unless on (namespace, persistentvolumeclaim)
+              kube_persistentvolumeclaim_access_mode{job="kube-state-metrics",access_mode="ReadOnlyMany"} == 1
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: Application volume has less than 3% free space
+            description: 'PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} has {{ $value | humanizePercentage }} free space. Writes or database recovery can fail. Check backing-pool capacity and prepare supported expansion; do not delete WAL or database files.'
+            runbook_url: https://github.com/morey-tech/homelab/blob/main/kubernetes/ocp-mgmt/system/openshift-monitoring/README.md#volume-space-alerts
+        # Explicit expected topology: a missing pool cannot report its own failure.
+        # Keep these selectors in sync with the serial-pinned LVMCluster manifest.
+        - alert: HomelabLVMVolumeGroupMetricsMissing
+          expr: |
+            absent_over_time(topolvm_thinpool_data_percent{namespace="openshift-lvm-storage",node="ms-02",device_class="vg-nvme"}[5m])
+            or
+            absent_over_time(topolvm_thinpool_data_percent{namespace="openshift-lvm-storage",node="ms-04",device_class="vg-nvme"}[5m])
+            or
+            absent_over_time(topolvm_thinpool_data_percent{namespace="openshift-lvm-storage",node="tr-gpu",device_class="vg-nvme"}[5m])
+            or
+            absent_over_time(topolvm_thinpool_data_percent{namespace="openshift-lvm-storage",node="tr-gpu",device_class="vg-ai"}[5m])
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Expected LVM volume group has no recent telemetry
+            description: 'No thin-pool data metric for {{ $labels.device_class }} on {{ $labels.node }} for at least 5 minutes, persisting another 5 minutes. Storage health is unknown: inspect LVMCluster conditions, node VG status and the vg-manager scrape. This does not by itself prove a disk failure.'
+            runbook_url: https://github.com/morey-tech/homelab/blob/main/kubernetes/ocp-mgmt/system/openshift-monitoring/README.md#lvm-telemetry-alert
