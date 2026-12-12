@@ -1,12 +1,12 @@
 # Base development container extending Red Hat Universal Developer Image
-# Provides GitHub CLI and shared development dependencies
+# Provides pinned OpenShift clients, GitHub CLI and shared development dependencies
 # Designed for OpenShift DevSpaces and local VS Code devcontainer usage
 #
 # UDI already includes: kubectl, oc, helm, kustomize, terraform, kubectx, kubens
 FROM quay.io/devfile/universal-developer-image:ubi9-latest
 
 LABEL org.opencontainers.image.title="devspace-base"
-LABEL org.opencontainers.image.description="Base development container with GitHub CLI and browser dependencies"
+LABEL org.opencontainers.image.description="Base development container with OpenShift clients, GitHub CLI and browser dependencies"
 LABEL org.opencontainers.image.source="https://github.com/morey-tech/homelab"
 
 ARG TARGETARCH
@@ -61,8 +61,29 @@ RUN grep -q '.bashrc.d' /home/user/.bashrc || \
 # Ensure CLIs are in PATH
 ENV PATH="/home/user/.local/bin:${PATH}"
 
-# Verify GitHub CLI.
-RUN gh --version
+# Override UDI's older Kubernetes clients with the ocp-mgmt release line.
+ENV OC_VERSION=4.22.25
+RUN set -eu; \
+    case "${TARGETARCH}" in \
+        amd64) OC_MIRROR_ARCH=x86_64 ;; \
+        arm64) OC_MIRROR_ARCH=aarch64 ;; \
+        *) echo "Unsupported OpenShift client architecture: ${TARGETARCH}" >&2; exit 1 ;; \
+    esac; \
+    OC_ARCHIVE="openshift-client-linux-${TARGETARCH}-rhel9-${OC_VERSION}.tar.gz"; \
+    OC_URL="https://mirror.openshift.com/pub/openshift-v4/${OC_MIRROR_ARCH}/clients/ocp/${OC_VERSION}"; \
+    OC_TMP="$(mktemp -d)"; \
+    cd "${OC_TMP}"; \
+    curl -fsSLO "${OC_URL}/${OC_ARCHIVE}"; \
+    curl -fsSLO "${OC_URL}/sha256sum.txt"; \
+    awk -v archive="${OC_ARCHIVE}" '$2 == archive { print }' sha256sum.txt > oc.sha256; \
+    sha256sum --check oc.sha256; \
+    tar -xzf "${OC_ARCHIVE}" oc kubectl; \
+    install -m 0755 oc kubectl /usr/local/bin/; \
+    cd /; \
+    rm -rf "${OC_TMP}"
+
+# Verify the installed clients during each architecture's image build.
+RUN gh --version && oc version --client && kubectl version --client
 
 USER user
 WORKDIR /projects

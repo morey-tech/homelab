@@ -1,28 +1,34 @@
 # devspace-base
 
-Base development container image extending Red Hat Universal Developer Image (UDI) with GitHub CLI and browser dependencies.
+Base development container image extending Red Hat Universal Developer Image (UDI) with pinned OpenShift clients, GitHub CLI and browser dependencies.
 
 ## Purpose
 
 This image serves as the foundation for all morey-tech devspace containers. It provides:
+
 - All tools included in Red Hat UDI (kubectl, oc, helm, kustomize, terraform, kubectx, kubens)
+- OpenShift client bundle 4.22.25, replacing UDI's bundled `oc` and `kubectl`
 - GitHub CLI (gh) for GitHub operations
 
 ## Tools Included
 
 ### From Red Hat UDI
-- **Kubernetes**: kubectl, oc (OpenShift CLI)
+
 - **Kubernetes Utilities**: kubectx, kubens
 - **GitOps**: helm, kustomize
 - **Infrastructure as Code**: terraform
 
 ### Added in devspace-base
+
+- **Kubernetes**: oc 4.22.25 and its matching kubectl, using Red Hat's RHEL 9 binaries for amd64 and arm64
 - **GitHub**: gh (GitHub CLI)
 
 ## Base Image
 
 - **Upstream**: `quay.io/devfile/universal-developer-image:ubi9-latest`
 - **Architecture**: Multi-arch (linux/amd64, linux/arm64)
+
+`OC_VERSION` in the Containerfile pins the OpenShift client bundle to the ocp-mgmt release line. Each architecture's download is verified against Red Hat's published SHA-256 checksum before installation. Update this pin when changing the supported OpenShift release. CI rebuilds `devspace-homelab` after the base image and uses the base image's same-commit tag.
 
 ## Build
 
@@ -51,6 +57,8 @@ GitHub CLI is installed and added to PATH. AI CLIs, provider configuration, and 
 To verify installations:
 ```bash
 gh --version
+oc version --client
+kubectl version --client
 ```
 
 Claude CLI is supplied by the [Dev Spaces AI-provider injector](../../kubernetes/ocp-mgmt/system/openshift-devspaces/README.md#claude-cli-through-the-ai-provider-preview) when Claude is selected for a workspace. The registry preselects Claude for new dashboard workspaces; users can deselect it. It is not installed in this image or its homelab derivative. For local devcontainers, follow the [separate installation instructions](../devspace-homelab/README.md#claude-code).
