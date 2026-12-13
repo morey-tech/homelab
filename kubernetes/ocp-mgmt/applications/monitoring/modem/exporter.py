@@ -1,5 +1,6 @@
 """Read-only Hitron CODA bridge telemetry. Scrapes only read the last poll."""
 from datetime import datetime
+from http.client import HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import math
@@ -7,13 +8,16 @@ import os
 import re
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
 import events
+from polling import SOURCES, SPECTRUM, TICK, max_age
 
-SPECTRUM = 'getSpectrumRtData.asp?callback=hitron'
 MAX_BYTES = 256 * 1024
+REQUEST_GAP = 1.5
+MAX_BACKOFF = 900
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -225,18 +229,30 @@ def spectrum(payload, clock, add):
         add('spectrum_mer_db', 'Latest modulation error ratio in dB.', number(point['m']), frequency_mhz=freq)
 
 
-SOURCES = {
-    'system': 'getSysInfo.asp',
-    'spectrum': SPECTRUM,
-    'provisioning': 'getCMInit.asp',
-    'wan': 'getCmDocsisWan.asp',
-    'ethernet': 'getLinkStatus.asp',
-    'events': 'status_log.asp',
-    'downstream': 'dsinfo.asp',
-    'upstream': 'usinfo.asp',
-    'ofdm': 'dsofdminfo.asp',
-    'ofdma': 'usofdminfo.asp',
-}
+ERROR_REASONS = ('connection_refused', 'timeout', 'transport', 'rate_limited',
+                 'http_error', 'invalid_json', 'invalid_response')
+
+
+def failure(error):
+    """Return a bounded reason and whether to stop contacting the whole modem."""
+    if isinstance(error, urllib.error.HTTPError):
+        if error.code == 429:
+            return 'rate_limited', True
+        return 'http_error', error.code == 503
+    cause = error.reason if isinstance(error, urllib.error.URLError) else error
+    if isinstance(cause, ConnectionRefusedError):
+        return 'connection_refused', True
+    if isinstance(cause, TimeoutError):
+        return 'timeout', True
+    if isinstance(error, (OSError, HTTPException)):
+        return 'transport', True
+    if isinstance(error, json.JSONDecodeError):
+        return 'invalid_json', False
+    return 'invalid_response', False
+
+
+def next_backoff(previous, minimum=TICK):
+    return min(MAX_BACKOFF, max(minimum, previous * 2))
 
 
 class Collector:
@@ -250,64 +266,117 @@ class Collector:
         self.last_finished = time.monotonic()
         self.errors = 0
         self.duration = 0
+        self.error_counts = dict.fromkeys(ERROR_REASONS, 0)
+        self.next_due = {}
+        self.retry_at = 0
+        self.backoff = 0
+        self.page_backoff = {}
+
+    def render_page(self, source, data, system):
+        metrics = Metrics()
+        if source == 'spectrum':
+            spectrum(data, system['systemTime'], metrics.add)
+        elif source == 'model':
+            metrics.add('info', 'Model, hardware revision and firmware.', 1,
+                        model=token(data['modelName']), hardware=token(system['hwVersion']),
+                        firmware=token(system['swVersion']))
+        elif not isinstance(data, list) or len(data) > 512:
+            raise ValueError('Invalid status table')
+        elif source == 'system':
+            row, = data
+            metrics.add('system_uptime_seconds', 'Firmware system uptime.', duration(row['systemUptime']))
+        elif source in ('downstream', 'upstream'):
+            channels(data, metrics.add, source)
+        elif source == 'events':
+            self.log.collect(data, metrics.add)
+        else:
+            parser = {'provisioning': provisioning, 'ethernet': ethernet,
+                      'wan': wan, 'ofdm': ofdm, 'ofdma': ofdma}[source]
+            parser(data, metrics.add)
+        return metrics.render()
 
     def poll(self):
+        """Refresh due pages and return the next monotonic worker deadline."""
         start = time.monotonic()
-        pages = {}
+        if start < self.retry_at:
+            # A scheduled quiet minute is still a worker heartbeat.
+            with self.lock:
+                self.last_finished = start
+            return start + TICK
+
+        pages = self.pages.copy()
         times = {}
-        clock = None
-        for source, path in SOURCES.items():
-            metrics = Metrics()
+        failures = []
+        backoff = 0
+        system = None
+        for source, (path, interval) in SOURCES.items():
+            if start < self.next_due.get(source, 0):
+                continue
+            pages.pop(source, None)
+            if source in ('spectrum', 'model') and system is None:
+                # These pages need the current system clock or firmware fields.
+                continue
+            if times or failures:
+                time.sleep(REQUEST_GAP)
             try:
                 data = self.modem.read(path)
-                if source == 'spectrum':
-                    spectrum(data, clock, metrics.add)
-                else:
-                    if not isinstance(data, list) or len(data) > 512:
-                        raise ValueError('Invalid status table')
-                    if source == 'system':
-                        row, = data
-                        clock = row['systemTime']
-                        metrics.add('system_uptime_seconds', 'Firmware system uptime.', duration(row['systemUptime']))
-                        model = self.modem.read('system_model.asp')
-                        metrics.add('info', 'Model, hardware revision and firmware.', 1,
-                                    model=token(model['modelName']), hardware=token(row['hwVersion']),
-                                    firmware=token(row['swVersion']))
-                    elif source in ('downstream', 'upstream'):
-                        channels(data, metrics.add, source)
-                    elif source == 'events':
-                        self.log.collect(data, metrics.add)
-                    else:
-                        parser = {'provisioning': provisioning, 'ethernet': ethernet,
-                                  'wan': wan, 'ofdm': ofdm, 'ofdma': ofdma}[source]
-                        parser(data, metrics.add)
-                pages[source] = metrics.render()
+                pages[source] = self.render_page(source, data, system)
+                if source == 'system':
+                    system = data[0]
                 times[source] = time.time()
+                self.next_due[source] = start + interval
+                self.page_backoff.pop(source, None)
             except Exception as error:
-                # A single inaccessible table must not hide the other diagnostics.
-                # Never log exception strings, response bodies or device identifiers.
-                print(json.dumps(dict(source='hitron_poll', page=source,
-                                      error=type(error).__name__)), flush=True)
+                reason, stop = failure(error)
+                failures.append(reason)
+                # Never emit exception strings, response bodies or identifiers.
+                log = dict(source='hitron_poll', page=source, error=type(error).__name__, reason=reason)
+                if isinstance(error, urllib.error.HTTPError):
+                    log['status'] = error.code
+                delay = (next_backoff(self.backoff) if stop else
+                         next_backoff(self.page_backoff.get(source, 0), interval))
+                print(json.dumps(dict(log, retry_seconds=delay)), flush=True)
+                if stop:
+                    backoff = delay
+                    # Retain only readings actually obtained before the interruption.
+                    pages = {key: pages[key] for key in times}
+                    self.next_due.clear()
+                    break
+                self.page_backoff[source] = delay
+                self.next_due[source] = start + delay
+
         with self.lock:
             self.pages = pages
             self.source_times.update(times)
-            if len(pages) == len(SOURCES):
-                self.last_success = time.time()
-            else:
+            self.backoff = backoff
+            self.retry_at = start + backoff
+            for reason in failures:
+                self.error_counts[reason] += 1
+            if failures:
                 self.errors += 1
             self.last_finished = time.monotonic()
             self.duration = self.last_finished - start
+            if len(self.fresh_pages()) == len(SOURCES):
+                self.last_success = time.time()
+        return start + TICK
+
+    def fresh_pages(self):
+        if time.monotonic() - self.last_finished >= 150:
+            return {}
+        now = time.time()
+        return {k: v for k, v in self.pages.items() if 0 <= now - self.source_times[k] < max_age(k)}
 
     def render(self):
         with self.lock:
-            pages = {k: v for k, v in self.pages.items() if time.time() - self.source_times[k] < 150}
-            if time.monotonic() - self.last_finished >= 150:
-                pages = {}
+            pages = self.fresh_pages()
             health = Metrics()
             health.add('collection_success', 'All sources succeeded and are fresh.', int(len(pages) == len(SOURCES)))
-            health.add('last_success_timestamp_seconds', 'Last complete poll in Unix seconds or zero.', self.last_success)
+            health.add('last_success_timestamp_seconds', 'Last poll with all sources fresh or zero.', self.last_success)
             health.add('collection_duration_seconds', 'Duration of the last completed poll.', self.duration)
             health.add('collection_errors_total', 'Polls with one or more failed sources.', self.errors)
+            health.add('poll_backoff_seconds', 'Modem-wide retry interval after a failure, or zero.', self.backoff)
+            for reason, count in self.error_counts.items():
+                health.add('request_errors_total', 'Failed modem reads by reason.', count, reason=reason)
             for source in SOURCES:
                 health.add('source_success', 'Latest source poll succeeded and is fresh.',
                            int(source in pages), source=source)
@@ -347,9 +416,8 @@ def main():
 
     def poll_forever():
         while True:
-            start = time.monotonic()
-            collector.poll()
-            time.sleep(max(1, 60 - (time.monotonic() - start)))
+            next_tick = collector.poll()
+            time.sleep(max(REQUEST_GAP, next_tick - time.monotonic()))
 
     threading.Thread(target=poll_forever, daemon=True).start()
     ThreadingHTTPServer(('0.0.0.0', 9780), handler(collector)).serve_forever()

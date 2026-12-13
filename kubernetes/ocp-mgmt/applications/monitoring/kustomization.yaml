@@ -29,6 +29,7 @@ configMapGenerator:
     files:
       - exporter.py=modem/exporter.py
       - events.py=modem/events.py
+      - polling.py=modem/polling.py
   - name: sabnzbd-exporter-config
     files:
       - config.yml=sabnzbd/config.yml

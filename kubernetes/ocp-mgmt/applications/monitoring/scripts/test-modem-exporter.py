@@ -10,7 +10,7 @@ import sys
 import threading
 import unittest
 import urllib.error
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import yaml
 
@@ -53,16 +53,36 @@ def pages():
     }
 
 
+class Clock:
+    def __init__(self):
+        self.now = 0
+
+    def time(self):
+        return 1700000000 + self.now
+
+    def monotonic(self):
+        return self.now
+
+    def sleep(self, seconds):
+        self.now += seconds
+
+
 class Polls(unittest.TestCase):
     def setUp(self):
+        self.clock = Clock()
+        self.enterContext(patch.object(exporter, 'time', self.clock))
+        self.started = None
         self.data = pages()
         self.modem = Mock()
         self.modem.read.side_effect = self.data.__getitem__
         self.collector = exporter.Collector(self.modem)
 
-    def poll(self):
+    def poll(self, after=60):
+        if self.started is not None:
+            self.clock.now = self.started + after
+        self.started = self.clock.now
         with redirect_stdout(io.StringIO()) as out:
-            self.collector.poll()
+            self.assertEqual(self.collector.poll(), self.started + 60)
         self.logs = [json.loads(line) for line in out.getvalue().splitlines()]
         return self.collector.render()
 
@@ -88,12 +108,143 @@ class Polls(unittest.TestCase):
         self.assertCountEqual([c.args[0] for c in self.modem.read.call_args_list], self.data.keys())
         self.assertEqual(exporter.duration('1 day 03h:02m:01s'), 97321)
 
+    def test_hourly_schedule_and_request_spacing(self):
+        reads = []
+
+        def read(path):
+            reads.append((self.clock.now, path))
+            self.clock.sleep(0.1)
+            return self.data[path]
+
+        self.modem.read.side_effect = read
+        for minute in range(60):
+            text = self.poll()
+            self.assertIn('hitron_collection_success 1', text)
+            self.assertIn('hitron_spectrum_mer_db', text)
+            self.assertIn('hitron_info{', text)
+            self.assertIn('hitron_downstream_power_dbmv', text)
+            if minute % 5 == 0:
+                spectrum_time = self.collector.source_times['spectrum']
+            self.assertIn(f'hitron_source_last_success_timestamp_seconds{{source="spectrum"}} {spectrum_time}', text)
+        self.assertEqual(len(reads), 433)
+        for path in self.data:
+            interval = {'system_model.asp': 60, exporter.SPECTRUM: 5, 'dsinfo.asp': 2,
+                        'usinfo.asp': 2, 'dsofdminfo.asp': 2, 'usofdminfo.asp': 2}.get(path, 1)
+            self.assertEqual([int(t // 60) for t, p in reads if p == path], list(range(0, 60, interval)))
+        self.assertTrue(all(b - a >= 1.599 for (a, _), (b, _) in zip(reads, reads[1:])))
+        self.data['getSysInfo.asp'][0]['swVersion'] = 'updated'
+        self.assertIn('firmware="updated"', self.poll())
+        self.assertEqual(sum(p == 'system_model.asp' for _, p in reads), 2)
+
+    def test_refusal_stops_poll_and_retries_with_bounded_backoff(self):
+        self.poll()
+        self.modem.read.reset_mock()
+        self.modem.read.side_effect = urllib.error.URLError(ConnectionRefusedError('PRIVATE'))
+        attempts = []
+        for minute in range(1, 47):
+            text = self.poll()
+            if self.logs:
+                attempts.append((minute, self.logs[0]['retry_seconds']))
+                self.assertEqual(self.logs[0]['page'], 'system')
+                self.assertEqual(self.logs[0]['reason'], 'connection_refused')
+            self.assertNotIn('PRIVATE', str(self.logs))
+            self.assertEqual(self.modem.read.call_count, len(attempts))
+            self.assertIn('hitron_collection_success 0', text)
+            self.assertNotIn('hitron_spectrum_mer_db', text)
+            self.assertTrue(self.collector.healthy())
+        self.assertEqual(attempts, [(1, 60), (2, 120), (4, 240), (8, 480), (16, 900), (31, 900), (46, 900)])
+        self.assertIn('hitron_poll_backoff_seconds 900', text)
+        self.assertIn('hitron_request_errors_total{reason="connection_refused"} 7', text)
+        self.assertIn('hitron_collection_errors_total 7', text)
+        self.modem.read.side_effect = self.data.__getitem__
+        text = self.poll(after=900)
+        self.assertIn('hitron_collection_success 1', text)
+        self.assertIn('hitron_poll_backoff_seconds 0', text)
+        self.modem.read.side_effect = TimeoutError()
+        self.assertIn('hitron_poll_backoff_seconds 60', self.poll())
+
+    def test_mid_poll_failure_drops_old_data_and_classifies_errors(self):
+        self.poll()
+        self.modem.read.reset_mock()
+        self.modem.read.side_effect = [self.data['getSysInfo.asp'],
+                                       urllib.error.HTTPError('PRIVATE', 429, 'PRIVATE', {}, None)]
+        text = self.poll()
+        self.assertEqual(self.modem.read.call_count, 2)
+        self.assertIn('hitron_request_errors_total{reason="rate_limited"} 1', text)
+        self.assertNotIn('PRIVATE', str(self.logs))
+        self.assertIn('hitron_system_uptime_seconds', text)
+        self.assertNotIn('hitron_downstream_power_dbmv', text)
+        for error, reason in [(urllib.error.URLError(TimeoutError()), 'timeout'),
+                              (ConnectionResetError(), 'transport'),
+                              (urllib.error.HTTPError('', 503, '', {}, None), 'http_error')]:
+            with self.subTest(reason=reason):
+                self.modem.read.side_effect = error
+                text = self.poll(after=900)
+                self.assertIn('hitron_request_errors_total{reason="' + reason + '"} 1', text)
+                self.assertEqual(len(self.logs), 1)
+
+    def test_bad_page_backs_off_without_losing_other_sources(self):
+        def read(path):
+            if path == 'dsofdminfo.asp':
+                raise json.JSONDecodeError('PRIVATE', 'PRIVATE', 0)
+            return self.data[path]
+
+        self.modem.read.side_effect = read
+        for _ in range(6):
+            text = self.poll()
+            self.assertNotIn('PRIVATE', str(self.logs))
+            self.assertIn('hitron_source_success{source="ofdm"} 0', text)
+            self.assertIn('hitron_source_success{source="ofdma"} 1', text)
+            self.assertIn('hitron_poll_backoff_seconds 0', text)
+            self.assertIn('hitron_collection_success 0', text)
+        self.assertIn('hitron_request_errors_total{reason="invalid_json"} 2', text)
+        self.assertEqual(sum(c.args[0] == 'status_log.asp' for c in self.modem.read.call_args_list), 6)
+        self.modem.read.side_effect = self.data.__getitem__
+        self.assertIn('hitron_collection_success 1', self.poll())
+
+    def test_invalid_ofdm_json_followed_by_connection_refusal(self):
+        def read(path):
+            if path == 'dsofdminfo.asp':
+                raise json.JSONDecodeError('PRIVATE', 'PRIVATE', 0)
+            if path == 'usofdminfo.asp':
+                raise urllib.error.URLError(ConnectionRefusedError('PRIVATE'))
+            return self.data[path]
+
+        self.modem.read.side_effect = read
+        text = self.poll()
+        self.assertEqual([(e['page'], e['reason']) for e in self.logs if e['source'] == 'hitron_poll'],
+                         [('ofdm', 'invalid_json'), ('ofdma', 'connection_refused')])
+        self.assertNotIn('PRIVATE', text + str(self.logs))
+        self.assertIn('hitron_collection_errors_total 1', text)
+        self.assertIn('hitron_request_errors_total{reason="invalid_json"} 1', text)
+        self.assertIn('hitron_request_errors_total{reason="connection_refused"} 1', text)
+        self.assertIn('hitron_event_log_size 1', text)
+        self.assertNotIn('hitron_info{', text)
+        self.modem.read.side_effect = self.data.__getitem__
+        self.assertIn('hitron_collection_success 1', self.poll())
+        self.assertEqual(self.logs, [])
+
+    def test_independent_expiry_and_model_failure(self):
+        self.poll()
+        self.collector.source_times['spectrum'] -= 390
+        text = self.collector.render()
+        self.assertNotIn('hitron_spectrum_mer_db', text)
+        self.assertIn('hitron_downstream_power_dbmv', text)
+        self.assertIn('hitron_collection_success 0', text)
+        self.data['system_model.asp'] = {}
+        text = self.poll(after=3600)
+        self.assertNotIn('hitron_info{', text)
+        self.assertIn('hitron_source_success{source="model"} 0', text)
+        self.assertIn('hitron_source_success{source="system"} 1', text)
+        self.assertIn('hitron_spectrum_mer_db', text)
+        self.assertIn('hitron_system_uptime_seconds', text)
+
     def test_partial_failure_recovery_and_worker_expiry(self):
         self.poll()
         old = self.collector.last_success
         self.data['dsinfo.asp'] *= 2  # Duplicate series would invalidate the entire Prometheus scrape.
         self.data[exporter.SPECTRUM]['rtdata'][-1]['t'] = '23:50:00'
-        text = self.poll()
+        text = self.poll(after=300)
         self.assertIn('hitron_collection_success 0', text)
         self.assertIn('hitron_source_success{source="spectrum"} 0', text)
         self.assertNotIn('hitron_downstream_power', text)
@@ -101,7 +252,7 @@ class Polls(unittest.TestCase):
         self.assertIn('hitron_upstream_power', text)
         self.assertEqual(self.collector.last_success, old)
         self.data.update(pages())
-        self.assertIn('hitron_collection_success 1', self.poll())
+        self.assertIn('hitron_collection_success 1', self.poll(after=300))
         self.modem.read.side_effect = TimeoutError('PRIVATE')
         self.assertNotIn('hitron_upstream_power', self.poll())
         self.assertNotIn('PRIVATE', str(self.logs))
@@ -193,7 +344,7 @@ class Transport(unittest.TestCase):
             try:
                 modem = exporter.Modem(f'http://127.0.0.1:{server.server_port}')
                 collector = exporter.Collector(modem)
-                with redirect_stdout(io.StringIO()):
+                with redirect_stdout(io.StringIO()), patch.object(exporter.time, 'sleep'):
                     collector.poll()
                 self.assertIn('hitron_collection_success 1', collector.render())
                 self.assertCountEqual(requests, [(path, None, None) for path in responses])
@@ -219,7 +370,7 @@ class Transport(unittest.TestCase):
         self.assertFalse(any('secret' in v for v in pod['volumes']))
         cmname = next(v for v in pod['volumes'] if v['name'] == 'config')['configMap']['name']
         cm = next(x for x in docs if x['kind'] == 'ConfigMap' and x['metadata']['name'] == cmname)
-        for script in ['exporter.py', 'events.py']:
+        for script in ['exporter.py', 'events.py', 'polling.py']:
             self.assertEqual(cm['data'][script], (ROOT / 'modem' / script).read_text())
 
 
