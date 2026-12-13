@@ -176,7 +176,7 @@ for name, changes in [
     ('failed page', {'success': '1+0x19 0'}),
     ('failed exporter scrape', {'up': '1+0x19 0'}),
     ('stale exporter scrape', {'up': '1+0x8 _x12'}),
-    ('expired page', {'recent': '150+0x20'}),
+    ('expired page', {'recent': '90+0x20'}),
     ('stale reading', {'power': '-3+0x8 _x12', 'fec': '0+15x8 _x12'}),
 ]:
     case('modem ' + name + ' hides affected readings', modem_data(**changes),
@@ -184,6 +184,28 @@ for name, changes in [
 case('FEC counter reset across five-minute window', modem_data(fec='0+15x10 0+15x9'),
      [modem_check(errors, 270 * 20 / 19, '{' + CHANNEL + '}')])
 case('failed exporter hides last success age', modem_data(up='1+0x19 0'), [modem_check(age)])
+case('two-minute channel stays visible between polls', modem_data(recent='150+0x20'), [
+    modem_check(power, -3, 'hitron_downstream_power_dbmv{' + CHANNEL + '}')])
+for source, title, metric, labels, seconds in [
+    ('spectrum', 'Spectrum modulation error ratio', 'hitron_spectrum_mer_db', 'frequency_mhz="615"', 390),
+    ('model', 'Modem model and firmware', 'hitron_info', 'model="CODA"', 3690),
+]:
+    selector = MODEM + f',source="{source}"'
+    reading = metric + '{' + MODEM + ',' + labels + '}'
+    count = seconds // 15
+    case(f'{source} uses its own freshness limit', [
+        {'series': 'up{' + MODEM + '}', 'values': f'1+0x{count}'},
+        {'series': 'hitron_source_success{' + selector + '}', 'values': f'1+0x{count}'},
+        {'series': 'hitron_source_last_success_timestamp_seconds{' + selector + '}', 'values': f'0+0x{count}'},
+        {'series': reading, 'values': f'1+0x{count}'},
+    ], [dict(modem_check(title, 1, reading), eval_time=f'{seconds - 15}s'),
+        dict(modem_check(title), eval_time=f'{seconds}s')])
+case('modem retry and error reason remain visible during backoff', [
+    {'series': 'up{' + MODEM + '}', 'values': '1+0x20'},
+    {'series': 'hitron_poll_backoff_seconds{' + MODEM + '}', 'values': '900+0x20'},
+    {'series': 'hitron_request_errors_total{' + MODEM + ',reason="connection_refused"}', 'values': '0+1x20'},
+], [modem_check(age, 900, 'hitron_poll_backoff_seconds{' + MODEM + '}', target=1),
+    modem_check('Modem collection errors', 20, '{' + MODEM + ',reason="connection_refused"}', target=1)])
 
 with tempfile.TemporaryDirectory(prefix='internet-tests-') as directory:
     path = Path(directory) / 'tests.yml'

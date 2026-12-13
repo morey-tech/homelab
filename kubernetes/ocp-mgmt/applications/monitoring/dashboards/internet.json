@@ -796,7 +796,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(((hitron_upstream_power_dbmv{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_upstream_power_dbmv{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"upstream\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"upstream\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"upstream\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"upstream\"}) < 90)) < 150)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
+          "expr": "(((hitron_upstream_power_dbmv{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_upstream_power_dbmv{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"upstream\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"upstream\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"upstream\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"upstream\"}) < 90)) < 210)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
           "legendFormat": "US {{channel}}",
           "datasource": {
             "type": "prometheus",
@@ -854,7 +854,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(((hitron_downstream_power_dbmv{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_downstream_power_dbmv{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"downstream\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"downstream\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"downstream\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"downstream\"}) < 90)) < 150)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
+          "expr": "(((hitron_downstream_power_dbmv{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_downstream_power_dbmv{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"downstream\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"downstream\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"downstream\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"downstream\"}) < 90)) < 210)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
           "legendFormat": "DS {{channel}}",
           "datasource": {
             "type": "prometheus",
@@ -866,7 +866,7 @@
         },
         {
           "refId": "B",
-          "expr": "(((hitron_ofdm_power_dbmv{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_ofdm_power_dbmv{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdm\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdm\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdm\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdm\"}) < 90)) < 150)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
+          "expr": "(((hitron_ofdm_power_dbmv{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_ofdm_power_dbmv{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdm\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdm\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdm\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdm\"}) < 90)) < 210)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
           "legendFormat": "OFDM {{receiver}} PLC",
           "datasource": {
             "type": "prometheus",
@@ -971,7 +971,7 @@
         "type": "prometheus",
         "uid": "infrastructure"
       },
-      "description": "Failed pages leave gaps only for their own readings. Compare failures with service reachability.",
+      "description": "The exporter stays up during retry delays. Page readings expire on their own schedules. Compare management failures with public ping, DNS and HTTPS.",
       "gridPos": {
         "x": 12,
         "y": 49,
@@ -1037,7 +1037,7 @@
         {
           "refId": "C",
           "expr": "((hitron_collection_success{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_collection_success{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
-          "legendFormat": "Complete modem poll",
+          "legendFormat": "All sources fresh",
           "datasource": {
             "type": "prometheus",
             "uid": "infrastructure"
@@ -1080,7 +1080,7 @@
         "type": "prometheus",
         "uid": "infrastructure"
       },
-      "description": "Elapsed time for all status requests, including failed requests.",
+      "description": "Duration of the last poll including the 1.5-second gaps between requests.",
       "gridPos": {
         "x": 0,
         "y": 56,
@@ -1139,7 +1139,7 @@
         "type": "prometheus",
         "uid": "infrastructure"
       },
-      "description": "Increases while any page fails. Unknown before the first complete poll.",
+      "description": "Age increases while any source fails. The retry interval is zero during normal polling and reaches 15 minutes during sustained connection failures.",
       "gridPos": {
         "x": 12,
         "y": 56,
@@ -1165,7 +1165,19 @@
         {
           "refId": "A",
           "expr": "(time() - ((hitron_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\"}) < 90)) > 0)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
-          "legendFormat": "Last complete poll",
+          "legendFormat": "Last poll with all sources fresh",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "infrastructure"
+          },
+          "range": true,
+          "instant": false,
+          "interval": "1m"
+        },
+        {
+          "refId": "B",
+          "expr": "((hitron_poll_backoff_seconds{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_poll_backoff_seconds{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
+          "legendFormat": "Modem retry interval",
           "datasource": {
             "type": "prometheus",
             "uid": "infrastructure"
@@ -1198,7 +1210,7 @@
         "type": "prometheus",
         "uid": "infrastructure"
       },
-      "description": "Estimated number of polls with at least one failed page over five minutes.",
+      "description": "Estimated failed polls and failed requests by reason over five minutes. A poll can include multiple errors. Quiet minutes during backoff add no failures.",
       "gridPos": {
         "x": 0,
         "y": 63,
@@ -1224,7 +1236,19 @@
         {
           "refId": "A",
           "expr": "(increase(hitron_collection_errors_total{job=\"modem\",instance=\"hitron\"}[5m]) and (hitron_collection_errors_total{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_collection_errors_total{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
-          "legendFormat": "Incomplete polls / 5m",
+          "legendFormat": "Failed polls / 5m",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "infrastructure"
+          },
+          "range": true,
+          "instant": false,
+          "interval": "1m"
+        },
+        {
+          "refId": "B",
+          "expr": "(increase(hitron_request_errors_total{job=\"modem\",instance=\"hitron\"}[5m]) and (hitron_request_errors_total{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_request_errors_total{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
+          "legendFormat": "{{reason}} / 5m",
           "datasource": {
             "type": "prometheus",
             "uid": "infrastructure"
@@ -1257,7 +1281,7 @@
         "type": "prometheus",
         "uid": "infrastructure"
       },
-      "description": "Current model, hardware revision and software version.",
+      "description": "Model, hardware revision and software version refreshed hourly.",
       "gridPos": {
         "x": 12,
         "y": 63,
@@ -1282,7 +1306,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(((hitron_info{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_info{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"system\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"system\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"system\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"system\"}) < 90)) < 150)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
+          "expr": "(((hitron_info{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_info{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"model\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"model\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"model\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"model\"}) < 90)) < 3690)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
           "legendFormat": "{{model}} \u00b7 HW {{hardware}} \u00b7 FW {{firmware}}",
           "datasource": {
             "type": "prometheus",
@@ -1476,7 +1500,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(((hitron_ofdm_locked{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_ofdm_locked{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdm\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdm\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdm\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdm\"}) < 90)) < 150)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
+          "expr": "(((hitron_ofdm_locked{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_ofdm_locked{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdm\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdm\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdm\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdm\"}) < 90)) < 210)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
           "legendFormat": "DS {{receiver}} \u00b7 {{component}}",
           "datasource": {
             "type": "prometheus",
@@ -1488,7 +1512,7 @@
         },
         {
           "refId": "B",
-          "expr": "(((hitron_ofdma_operating{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_ofdma_operating{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdma\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdma\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdma\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdma\"}) < 90)) < 150)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
+          "expr": "(((hitron_ofdma_operating{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_ofdma_operating{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdma\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdma\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdma\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdma\"}) < 90)) < 210)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
           "legendFormat": "US {{index}} \u00b7 operating",
           "datasource": {
             "type": "prometheus",
@@ -1544,7 +1568,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(((hitron_ofdma_reported_power{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_ofdma_reported_power{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdma\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdma\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdma\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdma\"}) < 90)) < 150)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
+          "expr": "(((hitron_ofdma_reported_power{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_ofdma_reported_power{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdma\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdma\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdma\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdma\"}) < 90)) < 210)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
           "legendFormat": "Index {{index}} \u00b7 rep power",
           "datasource": {
             "type": "prometheus",
@@ -1556,7 +1580,7 @@
         },
         {
           "refId": "B",
-          "expr": "(((hitron_ofdma_reported_power_1_6{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_ofdma_reported_power_1_6{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdma\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdma\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdma\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdma\"}) < 90)) < 150)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
+          "expr": "(((hitron_ofdma_reported_power_1_6{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_ofdma_reported_power_1_6{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdma\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdma\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdma\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdma\"}) < 90)) < 210)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
           "legendFormat": "Index {{index}} \u00b7 rep power1_6",
           "datasource": {
             "type": "prometheus",
@@ -1614,7 +1638,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(((hitron_downstream_snr_db{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_downstream_snr_db{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"downstream\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"downstream\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"downstream\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"downstream\"}) < 90)) < 150)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
+          "expr": "(((hitron_downstream_snr_db{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_downstream_snr_db{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"downstream\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"downstream\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"downstream\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"downstream\"}) < 90)) < 210)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
           "legendFormat": "DS {{channel}}",
           "datasource": {
             "type": "prometheus",
@@ -1626,7 +1650,7 @@
         },
         {
           "refId": "B",
-          "expr": "(((hitron_ofdm_snr_db{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_ofdm_snr_db{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdm\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdm\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdm\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdm\"}) < 90)) < 150)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
+          "expr": "(((hitron_ofdm_snr_db{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_ofdm_snr_db{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdm\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdm\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdm\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdm\"}) < 90)) < 210)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
           "legendFormat": "OFDM {{receiver}}",
           "datasource": {
             "type": "prometheus",
@@ -1660,7 +1684,7 @@
         "type": "prometheus",
         "uid": "infrastructure"
       },
-      "description": "Estimated FEC counter increase over five minutes. Compare changes within each channel.",
+      "description": "Estimated FEC counter increase over five minutes from two-minute channel readings. Compare changes within each channel.",
       "gridPos": {
         "x": 0,
         "y": 84,
@@ -1685,7 +1709,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "((increase(hitron_downstream_corrected_total{job=\"modem\",instance=\"hitron\"}[5m]) and (hitron_downstream_corrected_total{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_downstream_corrected_total{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"downstream\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"downstream\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"downstream\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"downstream\"}) < 90)) < 150)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
+          "expr": "((increase(hitron_downstream_corrected_total{job=\"modem\",instance=\"hitron\"}[5m]) and (hitron_downstream_corrected_total{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_downstream_corrected_total{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"downstream\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"downstream\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"downstream\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"downstream\"}) < 90)) < 210)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
           "legendFormat": "DS {{channel}}",
           "datasource": {
             "type": "prometheus",
@@ -1697,7 +1721,7 @@
         },
         {
           "refId": "B",
-          "expr": "((increase(hitron_ofdm_corrected_total{job=\"modem\",instance=\"hitron\"}[5m]) and (hitron_ofdm_corrected_total{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_ofdm_corrected_total{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdm\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdm\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdm\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdm\"}) < 90)) < 150)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
+          "expr": "((increase(hitron_ofdm_corrected_total{job=\"modem\",instance=\"hitron\"}[5m]) and (hitron_ofdm_corrected_total{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_ofdm_corrected_total{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdm\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdm\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdm\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdm\"}) < 90)) < 210)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
           "legendFormat": "OFDM {{receiver}}",
           "datasource": {
             "type": "prometheus",
@@ -1731,7 +1755,7 @@
         "type": "prometheus",
         "uid": "infrastructure"
       },
-      "description": "Estimated FEC counter increase over five minutes. Compare changes within each channel.",
+      "description": "Estimated FEC counter increase over five minutes from two-minute channel readings. Compare changes within each channel.",
       "gridPos": {
         "x": 12,
         "y": 84,
@@ -1756,7 +1780,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "((increase(hitron_downstream_uncorrectable_total{job=\"modem\",instance=\"hitron\"}[5m]) and (hitron_downstream_uncorrectable_total{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_downstream_uncorrectable_total{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"downstream\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"downstream\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"downstream\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"downstream\"}) < 90)) < 150)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
+          "expr": "((increase(hitron_downstream_uncorrectable_total{job=\"modem\",instance=\"hitron\"}[5m]) and (hitron_downstream_uncorrectable_total{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_downstream_uncorrectable_total{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"downstream\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"downstream\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"downstream\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"downstream\"}) < 90)) < 210)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
           "legendFormat": "DS {{channel}}",
           "datasource": {
             "type": "prometheus",
@@ -1768,7 +1792,7 @@
         },
         {
           "refId": "B",
-          "expr": "((increase(hitron_ofdm_uncorrectable_total{job=\"modem\",instance=\"hitron\"}[5m]) and (hitron_ofdm_uncorrectable_total{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_ofdm_uncorrectable_total{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdm\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdm\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdm\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdm\"}) < 90)) < 150)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
+          "expr": "((increase(hitron_ofdm_uncorrectable_total{job=\"modem\",instance=\"hitron\"}[5m]) and (hitron_ofdm_uncorrectable_total{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_ofdm_uncorrectable_total{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdm\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"ofdm\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdm\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"ofdm\"}) < 90)) < 210)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
           "legendFormat": "OFDM {{receiver}}",
           "datasource": {
             "type": "prometheus",
@@ -1802,7 +1826,7 @@
         "type": "prometheus",
         "uid": "infrastructure"
       },
-      "description": "Latest real-time monitor frame per poll. Frequencies are in MHz.",
+      "description": "Latest monitor frame sampled every five minutes. Frequencies are in MHz.",
       "gridPos": {
         "x": 0,
         "y": 91,
@@ -1826,7 +1850,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(((hitron_spectrum_power_dbmv{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_spectrum_power_dbmv{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"spectrum\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"spectrum\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"spectrum\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"spectrum\"}) < 90)) < 150)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
+          "expr": "(((hitron_spectrum_power_dbmv{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_spectrum_power_dbmv{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"spectrum\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"spectrum\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"spectrum\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"spectrum\"}) < 90)) < 390)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
           "legendFormat": "{{frequency_mhz}} MHz",
           "datasource": {
             "type": "prometheus",
@@ -1860,7 +1884,7 @@
         "type": "prometheus",
         "uid": "infrastructure"
       },
-      "description": "Latest real-time monitor frame per poll. Frequencies are in MHz.",
+      "description": "Latest monitor frame sampled every five minutes. Frequencies are in MHz.",
       "gridPos": {
         "x": 12,
         "y": 91,
@@ -1884,7 +1908,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(((hitron_spectrum_mer_db{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_spectrum_mer_db{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"spectrum\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"spectrum\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"spectrum\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"spectrum\"}) < 90)) < 150)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
+          "expr": "(((hitron_spectrum_mer_db{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(hitron_spectrum_mer_db{job=\"modem\",instance=\"hitron\"}) < 90))) and on(job, instance) ((hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"spectrum\"} and (time() - timestamp(hitron_source_success{job=\"modem\",instance=\"hitron\",source=\"spectrum\"}) < 90)) == 1) and on(job, instance) (time() - (hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"spectrum\"} and (time() - timestamp(hitron_source_last_success_timestamp_seconds{job=\"modem\",instance=\"hitron\",source=\"spectrum\"}) < 90)) < 390)) and on(job, instance) ((up{job=\"modem\",instance=\"hitron\"} and (time() - timestamp(up{job=\"modem\",instance=\"hitron\"}) < 90)) == 1)",
           "legendFormat": "{{frequency_mhz}} MHz",
           "datasource": {
             "type": "prometheus",

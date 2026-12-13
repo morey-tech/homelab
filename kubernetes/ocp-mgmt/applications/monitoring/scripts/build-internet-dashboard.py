@@ -8,6 +8,9 @@ import sys
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'modem'))
+from polling import max_age
+
 DS = {'type': 'prometheus', 'uid': 'infrastructure'}
 
 
@@ -124,7 +127,7 @@ def build():
             current = (f'increase(hitron_{metric}{{job="modem",instance="hitron"}}[5m]) '
                        f'and {current}')
         return scraped(f'({current}) and on(job, instance) ({success} == 1) '
-                       f'and on(job, instance) (time() - {last} < 150)')
+                       f'and on(job, instance) (time() - {last} < {max_age(source)})')
 
     def modem_panel(title, expressions, unit, description, *, signed=False, **kwargs):
         p = panel(title, expressions, unit, description, **kwargs)
@@ -157,24 +160,30 @@ def build():
        'Restarting the SNMP agent can reset its uptime independently of the firewall.')
     status('Modem / pfSense collection health', [
         (pf_up, 'pfSense SNMP scrape'), (modem_up, 'Modem exporter scrape'),
-        (scraped(fresh('hitron_collection_success')), 'Complete modem poll'),
+        (scraped(fresh('hitron_collection_success')), 'All sources fresh'),
         (scraped(fresh('hitron_source_success')), 'Page · {{source}}'),
-    ], 'Failed pages leave gaps only for their own readings. Compare failures with service reachability.',
+    ], 'The exporter stays up during retry delays. Page readings expire on their own schedules. '
+       'Compare management failures with public ping, DNS and HTTPS.',
        'Failed', 'Successful')
     modem_panel('Modem API collection duration', [
         (scraped(fresh('hitron_collection_duration_seconds')), 'Poll duration'),
-    ], 's', 'Elapsed time for all status requests, including failed requests.')
+    ], 's', 'Duration of the last poll including the 1.5-second gaps between requests.')
     recent = fresh('hitron_last_success_timestamp_seconds')
     modem_panel('Modem last successful collection age', [
-        (scraped(f'time() - ({recent} > 0)'), 'Last complete poll'),
-    ], 's', 'Increases while any page fails. Unknown before the first complete poll.')
+        (scraped(f'time() - ({recent} > 0)'), 'Last poll with all sources fresh'),
+        (scraped(fresh('hitron_poll_backoff_seconds')), 'Modem retry interval'),
+    ], 's', 'Age increases while any source fails. The retry interval is zero during normal polling '
+       'and reaches 15 minutes during sustained connection failures.')
     modem_panel('Modem collection errors', [
         (scraped('increase(hitron_collection_errors_total{job="modem",instance="hitron"}[5m]) '
-                 f'and {fresh("hitron_collection_errors_total")}'), 'Incomplete polls / 5m'),
-    ], 'short', 'Estimated number of polls with at least one failed page over five minutes.')
-    info = modem_panel('Modem model and firmware', [(observed('system', 'info'),
+                 f'and {fresh("hitron_collection_errors_total")}'), 'Failed polls / 5m'),
+        (scraped('increase(hitron_request_errors_total{job="modem",instance="hitron"}[5m]) '
+                 f'and {fresh("hitron_request_errors_total")}'), '{{reason}} / 5m'),
+    ], 'short', 'Estimated failed polls and failed requests by reason over five minutes. '
+       'A poll can include multiple errors. Quiet minutes during backoff add no failures.')
+    info = modem_panel('Modem model and firmware', [(observed('model', 'info'),
                         '{{model}} · HW {{hardware}} · FW {{firmware}}')], 'short',
-                       'Current model, hardware revision and software version.', kind='stat')
+                       'Model, hardware revision and software version refreshed hourly.', kind='stat')
     info['targets'][0].update(instant=True, range=False)
     info['options'] = {'reduceOptions': {'calcs': ['last'], 'fields': '', 'values': False},
                        'textMode': 'name', 'colorMode': 'none', 'graphMode': 'none'}
@@ -203,11 +212,12 @@ def build():
         modem_panel(f'Downstream {counter} errors', [
             (observed('downstream', f'downstream_{counter}_total', increase=True), 'DS {{channel}}'),
             (observed('ofdm', f'ofdm_{counter}_total', increase=True), 'OFDM {{receiver}}'),
-        ], 'short', 'Estimated FEC counter increase over five minutes. Compare changes within each channel.')
+        ], 'short', 'Estimated FEC counter increase over five minutes from two-minute channel readings. '
+           'Compare changes within each channel.')
     for metric, title, unit in [('power_dbmv', 'Spectrum power', 'suffix:dBmV'),
                                 ('mer_db', 'Spectrum modulation error ratio', 'dB')]:
         modem_panel(title, [(observed('spectrum', 'spectrum_' + metric), '{{frequency_mhz}} MHz')],
-                    unit, 'Latest real-time monitor frame per poll. Frequencies are in MHz.', signed=True)
+                    unit, 'Latest monitor frame sampled every five minutes. Frequencies are in MHz.', signed=True)
     modem_panel('New DOCSIS events', [
         (observed('events', 'events_observed_total', increase=True), '{{priority}}'),
     ], 'short', 'Estimated increases over five minutes by priority. Excludes the initial log on each exporter start.')
