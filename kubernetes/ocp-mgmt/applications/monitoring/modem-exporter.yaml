@@ -9,7 +9,8 @@ kind: Deployment
 metadata:
   name: modem-exporter
 spec:
-  replicas: 1
+  # Keep the modem quiet until its management interface has been checked.
+  replicas: 0
   strategy:
     type: Recreate
   revisionHistoryLimit: 2
