@@ -1,6 +1,6 @@
 # Rehearse an in-place restore and rollback
 
-**Keep the overwrite paused until the [original claim audit](#3-prove-rollback-is-possible-before-overwriting) matches `8b815f60`.** The first checkpoint expired the original `1d663750` snapshot record. The [replacement backup](#rebuild-the-older-point-from-the-first-restore) `208c001b` and the rollback backup `8b815f60` passed full data checks on private copies of both QNAP repositories. Preserve the first restored PVC and the LVMS safety snapshot.
+**Archived rehearsal.** The original claim audit matched `8b815f60`. No overwrite ran. The [non-root backup test](../../README.md#run-one-non-root-backup) replaces the active rehearsal resources. For the steps below, point the standalone check at the repository in the recovery point table. The first checkpoint expired the original `1d663750` snapshot record. The [replacement backup](#rebuild-the-older-point-from-the-first-restore) `208c001b` and the rollback backup `8b815f60` passed full data checks on private copies of both QNAP repositories. Preserve the first restored PVC and the LVMS safety snapshot.
 
 This test overwrites the files on `backup-test/backup-test-data`. The Deployment, PVC and PV keep their names. Leave the first restore on `backup-test-data-restored` untouched. The only times the writer runs during the rehearsal are the two application checks.
 

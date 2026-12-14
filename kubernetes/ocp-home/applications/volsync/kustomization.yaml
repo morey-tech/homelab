@@ -1,18 +1,9 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-# Each child sets its own namespace. Restores are only included during recovery.
+# No restore movers during the non-root test. Keep the existing recovery copies.
 resources:
   - controller
   - backups/backup-test
-  - restores/verify-1d663750
+  - restores/backup-test/pvc.yaml
   - restores/rehearsal/safety-snapshot.yaml
-  - restores/rehearsal/replacement.yaml
-  # Compare the stopped claim with the rollback backup before enabling any restore.
-  - restores/rehearsal/restore.yaml
-  - restores/rehearsal/audit.yaml
-
-# Pause the completed checkpoint without changing its trigger or retention.
-patches:
-  - path: restores/rehearsal/checkpoint.yaml
-  - path: restores/rehearsal/pause.yaml

@@ -1,8 +1,8 @@
 # Restore backup-test data
 
-For the current test, follow the [in-place restore and rollback rehearsal](rehearsal/README.md). It stops the writer and overwrites the original claim only after verified safety backups. The separate-claim procedure below keeps the original available during recovery. Its example target already holds the first restore.
+For the [non-root backup test](../README.md#run-one-non-root-backup), verify the new repository outside Kubernetes. The [in-place rehearsal](rehearsal/README.md) stopped after the initial audit. Its manifests are inactive. The separate-claim example target already holds the first restore.
 
-Always use the original repository at `qnap-01.rh-lab.morey.tech:/storage-mass/ocp-home/restic/backup-test/backup-test-data`. The replacement PVC gets a new PV name. Keep the original repository path and password through the cutover.
+Keep the original path and password for each backup. The new test uses `backup-test-data-nonroot`, the rollback backup uses `backup-test-data` and the replacement uses `backup-test-data-restored`.
 
 ## Verify the repository outside Kubernetes
 
@@ -16,7 +16,7 @@ sudo mount -t nfs -o vers=4,hard \
 recovery_dir=$(mktemp -d /tmp/backup-test-restore.XXXXXX)
 (
   set -eu
-  export RESTIC_REPOSITORY=/mnt/ocp-home-restic/backup-test/backup-test-data
+  export RESTIC_REPOSITORY=/mnt/ocp-home-restic/backup-test/backup-test-data-nonroot
   read -r -s -p 'Restic password from Bitwarden: ' RESTIC_PASSWORD
   printf '\n'
   export RESTIC_PASSWORD
@@ -33,6 +33,8 @@ sudo umount /mnt/ocp-home-restic
 Compare the latest and an earlier snapshot in separate empty directories. Each file should contain timestamped writer entries up to that backup. Verify the expected files exist before requesting a cluster restore. An incorrect empty repository path can result in a mover completing without recovering any files.
 
 ## Restore into a separate PVC through GitOps
+
+The following procedure describes the earlier test. Its Secret and destination are no longer in the active build. Recheck the repository, mover permissions and cutoff before reusing any example.
 
 1. Check that the [target PVC](backup-test/pvc.yaml) name is unused. The example uses `backup-test-data-restored` with 1 GiB of LVMS storage. The [destination](backup-test/replication-destination.yaml) references the existing `restic-repositories` claim and `restic-backup-test-data` Secret in `backup-test`.
 2. Choose the point in time. `previous: 0` selects the latest eligible snapshot, and `previous: 1` selects the preceding one. Use `restoreAsOf` with an RFC 3339 timestamp to anchor the selection while hourly backups continue. For another restore, choose a fresh destination name, empty PVC and unique manual trigger.

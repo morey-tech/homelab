@@ -4,5 +4,4 @@ namespace: backup-test
 
 resources:
   - repository-volume.yaml
-  - repository-secret.yaml
-  - replication-source.yaml
+  - nonroot.yaml
