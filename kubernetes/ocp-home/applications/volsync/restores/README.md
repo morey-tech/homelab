@@ -11,11 +11,11 @@ Use a Linux host with NFS access and restic 0.19.1 or a compatible newer version
 ```bash
 sudo mkdir -p /mnt/ocp-home-restic
 sudo mount -t nfs -o vers=4,hard \
-  qnap-01.rh-lab.morey.tech:/storage-mass/ocp-home/restic/backup-test \
+  qnap-01.rh-lab.morey.tech:/storage-mass/ocp-home/restic \
   /mnt/ocp-home-restic
 (
   set -eu
-  export RESTIC_REPOSITORY=/mnt/ocp-home-restic/backup-test-data
+  export RESTIC_REPOSITORY=/mnt/ocp-home-restic/backup-test/backup-test-data
   read -r -s -p 'Restic password from Bitwarden: ' RESTIC_PASSWORD
   printf '\n'
   export RESTIC_PASSWORD

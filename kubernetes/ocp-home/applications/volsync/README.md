@@ -10,9 +10,11 @@ The source is a 1 GiB LVMS filesystem claim originally bound to `pvc-649952f4-91
 
 ## QNAP setup
 
-Create **`/storage-mass/ocp-home/restic/backup-test`** once on `qnap-01.rh-lab.morey.tech` before the first backup. Allow NFSv4 access from `ocp-home-01.rh-lab.morey.tech` (`192.168.6.71`). Verify free space and that the effective NAS identity after root squashing can create directories, write and rename files, take locks and remove files. The static PV's 10 GiB capacity is for Kubernetes binding. QNAP controls actual space and quotas.
+The [repository volume](backups/backup-test/repository-volume.yaml) mounts the existing NFSv4 directory `qnap-01.rh-lab.morey.tech:/storage-mass/ocp-home/restic` at `/mnt/repositories`. Only this shared root needs to exist on QNAP. On the first backup with data, restic creates both the namespace and PVC directories in `/mnt/repositories/backup-test/backup-test-data` and initializes the encrypted repository there.
 
-The [repository volume](backups/backup-test/repository-volume.yaml) mounts only that namespace's directory. The node needs the directory to exist before the mover can start. With the mount available, restic automatically initializes **`/mnt/repositories/backup-test-data`** inside it on the first backup with data. There is no manual per-PVC directory setup. All movers using this claim can access the repositories under this namespace's directory.
+Allow NFSv4 access from `ocp-home-01.rh-lab.morey.tech` (`192.168.6.71`). Verify that the effective NAS identity after root squashing can create directories, write and rename files, take locks and remove files. The static PV's 10 GiB capacity is for Kubernetes binding. QNAP controls actual space and quotas.
+
+Every namespace with a repository claim mounts the same tree. Separate passwords protect each repository's contents, but a pod with write access to the shared root may be able to delete another namespace's backups.
 
 The `bitwarden-login` ClusterSecretStore reads the standard password of Login item `022dd396-3054-4af4-8fb8-b52001597372`. External Secrets supplies `RESTIC_PASSWORD` and the fixed `RESTIC_REPOSITORY` path. Keep the password recoverable outside the cluster. To rotate it, add and verify a new restic key before updating the Bitwarden item.
 
@@ -32,8 +34,8 @@ The workload Application owns its [Namespace](../backup-test/namespace.yaml). Th
 
 Creating a PV or PVC alone does not enroll it. A new source is a Git change in this Application. No controller redeployment is needed.
 
-1. For a new namespace, create its QNAP directory and copy [the namespace configuration](backups/backup-test/kustomization.yaml) into a sibling directory under `backups/`. Update the namespace, PV name, claim reference, PVC volume name and NFS path. Add the directory to the [root Kustomization](kustomization.yaml). Configure the mover annotation in the workload's Namespace when root access is needed.
-2. For another PVC in an existing namespace, reuse the repository volume. Add a uniquely named ExternalSecret and ReplicationSource to the namespace Kustomization. Set the source PVC, Bitwarden item, Secret name and unique `RESTIC_REPOSITORY` subdirectory. Preserve the original path for recovery if the PVC or PV is replaced.
+1. For a new namespace, copy [the namespace configuration](backups/backup-test/kustomization.yaml) into a sibling directory under `backups/`. Update the namespace, PV name, claim reference and PVC volume name. Keep the NFS path at `/storage-mass/ocp-home/restic`. Add the directory to the [root Kustomization](kustomization.yaml). Configure the mover annotation in the workload's Namespace when root access is needed. For additional PVCs in that namespace, reuse the same repository claim.
+2. For each source, configure a uniquely named ExternalSecret and ReplicationSource. Set the source PVC, Bitwarden item and Secret name. Set `RESTIC_REPOSITORY` to the original namespace and PVC name under `/mnt/repositories`, as in [the backup-test Secret](backups/backup-test/repository-secret.yaml). Preserve that path for recovery if the PVC or PV is replaced.
 3. Check snapshot support, cache space and application consistency. Stagger schedules on the single node. A filesystem snapshot alone provides no database consistency guarantee. The `rhsca/rhel9` raw-block VM needs a separate recovery design.
 
 ## Validation

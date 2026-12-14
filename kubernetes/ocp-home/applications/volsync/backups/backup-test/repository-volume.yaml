@@ -21,8 +21,8 @@ spec:
     - hard
   nfs:
     server: qnap-01.rh-lab.morey.tech
-    # Mount just this namespace's directory. Restic creates a subdirectory per source.
-    path: /storage-mass/ocp-home/restic/backup-test
+    # Each namespace mounts the same root. RESTIC_REPOSITORY selects the source directory.
+    path: /storage-mass/ocp-home/restic
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
