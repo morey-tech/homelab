@@ -37,6 +37,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "10"
 spec:
+  paused: true
   sourcePVC: backup-test-data-restored
   trigger:
     manual: rebuild-1d663750
