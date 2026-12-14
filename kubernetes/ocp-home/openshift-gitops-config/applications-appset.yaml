@@ -66,11 +66,4 @@ spec:
         - repoURL: https://github.com/morey-tech/homelab-private.git
           targetRevision: HEAD
           ref: private
-    {{- else if eq .path.basename "backup-test" }}
-    # Allow pruning the namespace after the storage retirement sync.
-    spec:
-      syncPolicy:
-        managedNamespaceMetadata: null
-        syncOptions:
-          - allowEmpty=true
     {{ end }}

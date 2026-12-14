@@ -1,9 +1,0 @@
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: backup-test
-  annotations:
-    # Use the namespace's ordinary OpenShift identity for the next backup.
-    volsync.backube/privileged-movers: "false"
-  labels:
-    backup.velero.io/schedule: hourly
