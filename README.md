@@ -39,7 +39,7 @@ This homelab consists of:
 
 | Cluster | Purpose | API Endpoint | Key Features |
 |---------|---------|--------------|--------------|
-| [ocp-home](kubernetes/ocp-home/README.md) | Production workloads | api.ocp-home.rh-lab.morey.tech:6443 | Intel GPU, 8 applications, external DNS |
+| [ocp-home](kubernetes/ocp-home/README.md) | Production workloads | api.ocp-home.rh-lab.morey.tech:6443 | Intel GPU, external DNS, [VolSync backups and recovery](kubernetes/ocp-home/applications/volsync/README.md) |
 | [ocp-gpu](kubernetes/ocp-gpu/README.md) | Migration source (retired cluster) | Retired | Former node is now tr-gpu in ocp-mgmt |
 | [ocp-mgmt](kubernetes/ocp-mgmt/README.md) | Recreated management cluster | api.ocp-mgmt.rh-lab.morey.tech:6443 | ms-02/03/04 control-plane/workers, tr-gpu worker; minimal GitOps bootstrap |
 | [ocp-lab](kubernetes/ocp-lab/README.md) | Lab experiments | api.ocp-lab.rh-lab.morey.tech:6443 | Testing environment |

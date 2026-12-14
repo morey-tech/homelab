@@ -1,54 +1,122 @@
 # VolSync backups on OCP Home
 
-The [ApplicationSet](../../openshift-gitops-config/applications-appset.yaml) builds one `volsync` Application from three [Argo CD sources](https://argo-cd.readthedocs.io/en/stable/user-guide/multiple_sources/).
+The `volsync` Argo CD Application backs up selected LVMS filesystem PVCs to QNAP every hour. For lost data, start with [recovery and rollback](restores/README.md). For routine changes, [render both inventories](#render-locally) and [check the deployed backups](#verify-a-backup).
 
-1. [Kustomize](kustomization.yaml) installs the [controller](controller/kustomization.yaml), CRDs, metrics and alerts. The chart pins VolSync 0.17.0 with Restic 0.19.1.
-2. The [local Helm chart](backups/Chart.yaml) defines the repository mounts, ExternalSecrets and ReplicationSources. Its [default inventory](backups/values.yaml) contains only public PVCs.
-3. The `private` reference supplies `kubernetes/ocp-home/volsync/values.yaml` from `homelab-private`. Keep private workload names and schedules there. The values file is required. The private inventory lives outside the workload discovery path so it does not create a second Application.
+```mermaid
+flowchart LR
+    PVC[Application PVC] --> Snap[LVMS CSI snapshot]
+    Snap --> Copy[Temporary PVC]
+    Copy --> Job[Non-root Restic mover]
+    Job -->|NFSv4| Repo[Encrypted QNAP repository]
+    BW[Bitwarden Login] --> ESO[ExternalSecret]
+    ESO --> Secret[Local repository Secret]
+    Secret --> Job
+```
 
-## Coverage
+## Setup
 
-Each inventory maps namespace to claim name to UTC minute of the hour. The initial selection totals 15 active filesystem PVCs and 151 GiB provisioned. Actual backup sizes depend on the contents.
+1. Confirm the workload namespace and mounted source PVC already exist. Check the PVC is `Bound`, uses `Filesystem` mode and supports the LVMS snapshot class. Make room in the thin pool for temporary snapshots, restored claims and one 1 GiB cache per source.
+2. Create the shared directory `qnap-01.rh-lab.morey.tech:/storage-mass/ocp-home/restic` once. Allow NFSv4 access from `ocp-home-01.rh-lab.morey.tech` (`192.168.6.71`). The OpenShift namespace identities need to create directories and create, rename and remove files and locks. Check free space on QNAP. Restic initializes the nested directories on the first nonempty backup.
+3. Configure the [External Secrets stores](../../system/external-secrets/secret-stores.yaml). The chart uses the standard password field of Bitwarden Login `022dd396-3054-4af4-8fb8-b52001597372` through `bitwarden-login`. Keep the Login recoverable independently of OpenShift. Verify [private repository credentials](../../openshift-gitops-config/homelab-private-repo-creds.yaml) and the private inventory before enabling the public Application.
+4. The [bootstrap Application](../../bootstrap/3-app-of-apps.yaml) reconciles the [ApplicationSet](../../openshift-gitops-config/applications-appset.yaml). Let Argo CD deploy reviewed changes from Git. Inspect the first copy and a later scheduled run, then [test a restore](restores/README.md).
 
-| Public claim | Hourly minute | Recovery check |
+Run these checks from a Dev Spaces admin workspace. The helper below targets OCP Home explicitly.
+
+```bash
+oc_home() { oc --kubeconfig=/etc/ocp-home/kubeconfig --context=ocp-home-tailnet "$@"; }
+oc_home get nodes
+oc_home get storageclass lvms-lvm-nvme1n1-vg
+oc_home get volumesnapshotclass lvms-lvm-nvme1n1-vg
+oc_home -n ccpt get pvc ccpt-db -o wide
+oc_home get clustersecretstore bitwarden-login
+oc_home -n openshift-gitops get externalsecret github-homelab-private
+```
+
+## How Argo CD combines the repositories
+
+The [three sources](https://argo-cd.readthedocs.io/en/stable/user-guide/multiple_sources/) belong to one Application. The first two use the public repository at `HEAD`.
+
+| Source | What Argo CD does |
+|---|---|
+| [Kustomize](kustomization.yaml) | Renders the [VolSync 0.17.0 controller](controller/kustomization.yaml), CRDs, metrics and alerts. The mover includes Restic 0.19.1. |
+| [Helm chart](backups/Chart.yaml) | Loads [public values](backups/values.yaml), then merges `$private/kubernetes/ocp-home/volsync/values.yaml`. |
+| `homelab-private` at `HEAD` | Supplies the required values file via `ref: private`. The reference has no manifest path. Its inventory sits outside the private `applications/*` discovery path. |
+
+Changes to either inventory can start backups on the next sync. Keep private names, schedules and temporary recovery requests in the private checkout. The chart generates the following resources without changing workload manifests.
+
+| Scope | Generated resources | Example |
+|---|---|---|
+| Per namespace | One [static NFS PV and RWX PVC](backups/templates/repositories.yaml) prebound to each other | `restic-repositories-ccpt` and `ccpt/restic-repositories` |
+| Per source PVC | One [ExternalSecret and ReplicationSource](backups/templates/sources.yaml) | `ccpt/restic-ccpt-db` and `ccpt/ccpt-db` |
+| Per repository | One namespace-local Secret created by External Secrets Operator | `RESTIC_REPOSITORY=/mnt/repositories/ccpt/ccpt-db` and the shared `RESTIC_PASSWORD` |
+
+Every NFS binding points at the same shared root. Its 10 GiB capacity is for binding only. Kubernetes claims are namespaced, so movers in different namespaces cannot reuse one PVC. VolSync [reads both keys from one local Secret](https://github.com/backube/volsync/blob/v0.17.0/internal/controller/mover/restic/mover.go#L390-L391). Each ExternalSecret refreshes hourly. Keep the original repository path during restores, even after replacing the PV.
+
+Anyone with the password and NFS read access can read the repositories allowed by NFS. Write access can allow deletion across repositories. Restrict access to the share and Secrets. Add and verify a new key in every repository before rotating the shared Login.
+
+## Coverage and retention
+
+The initial inventory selects 15 filesystem claims with 151 GiB provisioned. Measure actual space on the NAS. Each namespace maps PVC names to unique UTC minutes of the hour. The 11 private claims occupy the other four-minute slots.
+
+| Public claim | Minute | Recovery check |
 |---|---:|---|
-| `ccpt/ccpt-db` | 02 | Open the restored database offline and check its integrity |
-| `home-assistant/home-assistant-config` | 18 | Check configuration, secrets and recorder database on an isolated copy |
-| `immich/immich-postgresql-1` | 34 | Test PostgreSQL recovery with the matching major version and extensions |
-| `wingspan-scoring/wingspan-scoring-db` | 50 | Check the restored database and saved scores |
+| `ccpt/ccpt-db` | 02 | Open the restored SQLite database offline and check integrity |
+| `home-assistant/home-assistant-config` | 18 | Check configuration, secrets and recorder database in isolation |
+| `immich/immich-postgresql-1` | 34 | Verify PostgreSQL recovery with matching versions and extensions |
+| `wingspan-scoring/wingspan-scoring-db` | 50 | Check the database and saved scores |
 
-The 11 private entries occupy the other four-minute slots. The chart rejects overlapping minutes. Each new source can start immediately on the first sync. Each mover requests `250m` of CPU and can use up to one CPU. The smaller request lets the scheduler fit more concurrent backups on the single node. Allow for one 1 GiB cache per source and temporary LVMS snapshots and claims. Check thin-pool data and metadata usage during the first run.
-
-The scope excludes the scanner database, caches, downloads, inactive claims, test claims, existing NFS data, VM templates and the raw-block `rhsca/rhel9` disk. Preserve independent NAS protection for shared media, documents and photos.
-
-An LVMS snapshot of a running application is crash-consistent. For SQLite, keep the database and sidecar files together and check a restored copy with `PRAGMA integrity_check`. For CloudNativePG, check that the selected instance still owns the active data PVC after any failover or rebuild. Plan and test native PostgreSQL backups and WAL recovery separately. See the [recovery procedure](restores/README.md).
-
-## Repository layout and credentials
-
-Each enrolled namespace gets one retained static NFSv4 PV and one `restic-repositories` ReadWriteMany claim. They mount `qnap-01.rh-lab.morey.tech:/storage-mass/ocp-home/restic` under `/mnt/repositories`. The 10 GiB binding size does not enforce a quota. The node `ocp-home-01.rh-lab.morey.tech` (`192.168.6.71`) needs NFS access. Only the shared root must exist beforehand.
-
-Each enrolled PVC gets a ReplicationSource and an ExternalSecret. The resulting Secret name is the PVC name prefixed with `restic-`. Restic initializes a directory on its first nonempty backup, for example `/mnt/repositories/ccpt/ccpt-db`. Keep the original path through a restore even if the replacement PVC name changes. All sources use the standard password from Bitwarden Login `022dd396-3054-4af4-8fb8-b52001597372` through `bitwarden-login`. Keep it recoverable independently of OpenShift. Add and verify a new key in every repository before rotating the shared Login.
-
-The namespaces share a mount and a password. Anyone with access to both can read repositories permitted by NFS. Write access to the share can also allow deletion of other backups. Restrict workload access to Secrets and the repository claim. The movers request non-root execution and use the OpenShift namespace identity. Verify snapshot readability, ownership and NFS directory creation, rename, lock and removal permissions on the first run. Investigate failures per claim before changing [mover privileges](https://volsync.readthedocs.io/en/stable/usage/permissionmodel.html).
-
-VolSync copies a temporary CSI snapshot claim, retains 24 hourly, 7 daily, 4 weekly and 3 monthly points, and prunes every seven days. Periods may overlap. Set `retain.last: unlimited` for a manual checkpoint that must preserve all existing recovery points. Omitting retention in [VolSync 0.17.0](https://github.com/backube/volsync/blob/v0.17.0/internal/controller/mover/restic/mover.go#L596-L639) keeps only the latest point.
+- New sources can all start immediately. Each mover requests `250m` CPU and `256Mi` memory, with limits of one CPU and `2Gi`. Jobs may queue on the single node. Check LVMS data and metadata usage as well as available CPU.
+- Restic keeps 24 hourly, 7 daily, 4 weekly and 3 monthly recovery points. Periods can overlap. The mover runs `forget` after backup and prunes unused data at seven-day intervals. For manual checkpoints, read the [retention warning](restores/README.md#cutover-or-in-place-recovery).
+- Live disk snapshots are crash-consistent. Keep SQLite sidecars with the database. For CloudNativePG, recheck the active data PVC after failover or rebuild and test native PostgreSQL backups and WAL recovery separately.
+- Exclusions include the ACS scanner database, caches, downloads, inactive claims, templates, test claims and the raw-block `rhsca/rhel9` disk. Keep independent backups for shared media, documents and photos on NFS.
 
 ## Render locally
 
-Run from the public checkout with the sibling private checkout available. The root Kustomization alone renders the controller and monitoring. Argo CD renders the backup chart separately.
+From the public checkout with `homelab-private` alongside it, use Kustomize with Helm enabled, Helm and `yq` v4. A Kustomize build alone renders only the controller and monitoring.
 
 ```bash
 app=kubernetes/ocp-home/applications/volsync
 inventory=../homelab-private/kubernetes/ocp-home/volsync/values.yaml
 kustomize build --enable-helm "$app" >/dev/null
-helm lint "$app/backups" -f "$inventory"
+helm lint --strict "$app/backups" -f "$inventory"
 helm template volsync "$app/backups" --namespace volsync -f "$inventory" |
   yq -r 'select(.kind == "ReplicationSource") | [.metadata.namespace, .spec.sourcePVC, .spec.trigger.schedule] | @tsv'
 ```
 
-To enroll another claim, add it to the inventory in the repository that owns the workload. Confirm the claim is mounted, uses filesystem mode and supports the selected CSI snapshot class. Reuse the namespace map for additional claims. New namespaces and workload PVCs must already exist. The controller needs no redeployment.
+To enroll a claim, add it under `claims` in the repository that owns the workload. Reuse the namespace map for additional PVCs and choose a free minute from 0 through 59. Check for collisions across both inventories. The chart rejects invalid or duplicate minutes. Wait for the source PVC to exist before pushing its inventory change. The controller needs no redeployment.
 
-## Repository locks
+To retire a claim, verify its final recovery point, record its repository path and check for active jobs and restores. Removing the entry also removes the generated ExternalSecret and its owned Secret. Keep the NFS binding if another claim uses it. The PV and PVC have `Prune=false,Delete=false`. To retire the last binding, first sync a reviewed change lifting those exclusions **only on that pair**, verify the live annotations, then remove the binding in a later sync. Keep the PV reclaim policy `Retain` and preserve the NAS data.
+
+## Verify a backup
+
+Use `oc_home` from [Setup](#setup). Confirm the public revision twice and the private revision once. Compare the rendered inventory to the live sources. Argo CD health alone cannot establish that Restic copied the files.
+
+```bash
+oc_home -n openshift-gitops get application.argoproj.io volsync -o jsonpath='{.status.sync.revisions}{"\n"}'
+oc_home -n volsync rollout status deployment/volsync --timeout=180s
+oc_home get externalsecret -A -l app.kubernetes.io/instance=volsync
+oc_home get pvc -A -l app.kubernetes.io/instance=volsync
+oc_home get replicationsource -A -o custom-columns='NAMESPACE:.metadata.namespace,CLAIM:.spec.sourcePVC,RESULT:.status.latestMoverStatus.result,LAST:.status.lastSyncTime,NEXT:.status.nextSyncTime'
+oc_home -n ccpt get replicationsource ccpt-db -o jsonpath='{.status.latestMoverStatus.logs}{"\n"}'
+oc_home -n ccpt get jobs,pods,pvc,volumesnapshots
+```
+
+1. Confirm each ExternalSecret is Ready, each mount is Bound and the controller is available. A source may start before credentials or storage finish reconciling.
+2. Look for `Successful`, a recent `lastSyncTime` and the next scheduled time. Inspect logs for the snapshot ID, skipped files, empty input and retention errors. During a failure, check pod events and `oc_home -n ccpt logs job/volsync-src-ccpt-db --all-pods` before cleanup. Check that temporary snapshot claims disappear after success. The cache can remain.
+3. Verify the repository with Restic and restore a sample to an isolated destination. Test an older point too. Record the snapshot IDs, hashes, ownership and database checks for each recovery drill.
+
+[Monitoring](controller/monitoring.yaml) scrapes the controller over authenticated TLS every 30 seconds. In OpenShift Observe, check `up{namespace="volsync",service="volsync-metrics"} == 1`. `VolSyncMetricsUnavailable` warns after 10 minutes of missing or failed scrapes. `VolSyncBackupOutOfSync` warns after the overdue signal stays active for 15 minutes. Verify alert delivery separately. A deleted source can disappear from metrics entirely.
+
+## Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| Pod rejected by an SCC or files unreadable | Production movers run as non-root with the namespace identity and `OnRootMismatch`. Inspect UID, GID, file modes and NFS permissions. Do not enable privileged movers across namespaces to fix one claim. |
+| Pending mover or unbound cache | Check pod scheduling events, available CPU, LVMS capacity and the snapshot class. A queued mover can delay a PVC using `WaitForFirstConsumer`. |
+| Snapshot saved but Job failed | Check `forget`, `prune` and [repository locks](#repository-locks). A saved snapshot can coexist with a failed retention step. |
+| Restore relabel or metadata mismatch | Follow the [OpenShift verification steps](restores/README.md#verify-the-restored-files). |
+
+### Repository locks
 
 Changing mover settings during a transfer can replace a running Job and leave a lock behind. Plan such edits between runs. Capture the pod name and timestamp from the lock error. Check that pod, all active backup and restore jobs, and any external Restic sessions against the same repository. Wait for active work to finish.
 
@@ -69,20 +137,11 @@ oc_home -n ccpt get replicationsource ccpt-db \
 
 ## Velero cutover
 
-Leave the four existing hourly production labels and both Velero schedules in place during initial enrollment. After the reviewed changes sync, check both repositories' revisions and all 15 sources.
+Keep both Velero schedules and the hourly production labels until the initial copy, scheduled backups and application-level restore checks pass. The inspected Velero backup used local CSI snapshots without moving the volume data to QNAP.
 
 ```bash
-oc_home() { oc --kubeconfig=/etc/ocp-home/kubeconfig --context=ocp-home-tailnet "$@"; }
-oc_home -n openshift-gitops get application volsync -o jsonpath='{.status.sync.revisions}{"\n"}'
-oc_home -n volsync rollout status deployment/volsync --timeout=180s
-oc_home get externalsecret -A -o wide | grep restic-
-oc_home get replicationsource -A -o custom-columns='NAMESPACE:.metadata.namespace,CLAIM:.spec.sourcePVC,RESULT:.status.latestMoverStatus.result,LAST:.status.lastSyncTime,NEXT:.status.nextSyncTime'
-oc_home get pvc -A | grep restic-repositories
 oc_home -n velero-system get schedules.velero.io
+oc_home get pvc -A -l backup.velero.io/schedule=hourly
 ```
 
-1. Confirm every Secret is ready, each mount is bound and the initial and next scheduled movers succeed. Inspect logs for skipped files, permissions, empty repositories and cleanup of temporary volumes. Check the resulting snapshots on QNAP.
-2. Verify [offline recovery](restores/README.md) for each migrated application. Check the data with its application or database tooling. A successful mover alone cannot establish application consistency.
-3. In a separate reviewed change, remove the hourly labels from [CCPT](../ccpt/pvc.yaml), [Home Assistant](../home-assistant/deployment.yaml), [Immich's inherited metadata](../immich/postgresql-cluster.yaml) and [Wingspan](../wingspan-scoring/pvc.yaml) only after coverage is verified. Check the live PVC labels, especially those managed by CloudNativePG. Preserve Velero history, the independent restore-test namespace and the VM's daily configuration.
-
-[Monitoring](controller/monitoring.yaml) checks the authenticated metrics endpoint and overdue sources. Confirm `up{namespace="volsync",service="volsync-metrics"} == 1` and verify alert delivery. The overdue rule needs an existing source series. Compare the source inventory with Git to detect missing sources.
+After recovery is verified, remove the hourly labels in a separate reviewed change from [CCPT](../ccpt/pvc.yaml), [Home Assistant](../home-assistant/deployment.yaml), [Immich's inherited metadata](../immich/postgresql-cluster.yaml) and [Wingspan](../wingspan-scoring/pvc.yaml). Recheck the live labels, especially those managed by CloudNativePG. Preserve existing Velero history, the independent restore-test namespace and the VM's daily configuration.

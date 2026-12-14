@@ -33,6 +33,8 @@ Applications are managed via ApplicationSets that auto-discover directories:
 - **system-appset.yaml**: Discovers `system/*` directories
 - **applications-appset.yaml**: Discovers `applications/*` directories
 
+On OCP Home, [VolSync](ocp-home/applications/volsync/README.md) uses one Application with three sources. Argo CD renders the controller with Kustomize and the backup chart with Helm. It reads the private inventory through a Git reference. A local Kustomize build alone omits the scheduled backups. Follow the [combined render instructions](ocp-home/applications/volsync/README.md#render-locally) when changing either inventory. The single-source revision commands below do not apply to this Application.
+
 ### PR Testing Workflow
 
 When testing Renovate or manual PRs that update dependencies:

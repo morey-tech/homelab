@@ -48,6 +48,7 @@ oc login -u admin --server=https://api.ocp-home.rh-lab.morey.tech:6443
 - **Velero** - Existing CSI snapshots retained during the [VolSync migration](applications/volsync/README.md#velero-cutover)
 
 **Storage Classes**:
+- `lvms-lvm-nvme1n1-vg` - Local filesystem storage and matching CSI snapshot class for VolSync
 - `ocs-storagecluster-ceph-rbd` - Block storage (ODF)
 - `ocs-storagecluster-cephfs` - Shared filesystem (ODF)
 - `local-path` - Local node storage
@@ -71,6 +72,7 @@ ocp-home/
     ├── immich/
     ├── home-assistant/
     ├── netbox/
+    ├── volsync/                  # Controller and backup chart
     └── ...
 ```
 
@@ -123,9 +125,10 @@ metadata:
 
 ### Backup Strategy
 
-- **Velero** backs up selected Kubernetes resources and retains local CSI snapshots. The inspected LVMS backup kept volume data on the node.
-- **[VolSync](applications/volsync/README.md)** manages the controller and both public and private backup inventories in one Argo CD Application. Each enrolled filesystem claim has its own encrypted Restic repository on QNAP.
-- **External Backups**: Immich photos backed up to external NAS (separate from Velero)
+- **[VolSync setup and operations](applications/volsync/README.md)** covers the 15 selected LVMS filesystem claims. One Argo CD Application combines the public and private inventories. Hourly non-root movers copy CSI snapshots to separate encrypted Restic repositories on QNAP.
+- **[Recover a PVC](applications/volsync/restores/README.md)** covers offline verification, a separate restore claim, in-place recovery and rollback. Recover the original repository path and Bitwarden Login even if a replacement claim has a different name.
+- **Velero** still protects selected Kubernetes resources and local snapshots during the [cutover](applications/volsync/README.md#velero-cutover). The inspected backup kept LVMS volume data on the node. Preserve the separate VM backup and Velero history.
+- **NAS data** such as Immich photos, documents and shared media needs independent protection outside this PVC inventory.
 
 ## Managing Applications
 
