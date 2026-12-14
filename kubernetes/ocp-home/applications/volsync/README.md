@@ -2,7 +2,7 @@
 
 The `volsync` Argo CD Application installs the controller and all scheduled backups on its first sync. VolSync runs an initial backup when it sees a new source, then follows the schedule.
 
-The [one-time restore test](restores/verify-1d663750/kustomization.yaml) targets snapshot `1d663750` on a separate `backup-test-data-restored` PVC. Its read-only Job checks the contents and metadata of 344 files against an independent restore from QNAP. The writer keeps its original PVC. See the [recovery procedure](restores/README.md) for other restores.
+The [one-time restore test](restores/verify-1d663750/kustomization.yaml) is in its verification phase. VolSync restored snapshot `1d663750` to `backup-test-data-restored`. The destination is now paused in Git and a separate Job checks the contents and metadata of 344 files against an independent restore from QNAP. The writer keeps its original PVC. See the [recovery procedure](restores/README.md) for other restores.
 
 | Source PVC | Schedule | QNAP directory under `/storage-mass/ocp-home/restic` | Secret |
 |---|---|---|---|
@@ -67,10 +67,10 @@ For the restore test, confirm the mover selected snapshot `1d663750` and the Job
 
 ```bash
 oc_home -n backup-test get replicationdestination backup-test-data-restored -o yaml
-oc_home -n backup-test logs job/verify-restore-1d663750
+oc_home -n backup-test logs job/verify-final-restore-1d663750
 ```
 
-After verification, revert the test commit through GitOps. The restored PVC is protected from Argo CD pruning and will remain until deliberately retired. Use a fresh claim for any subsequent restore.
+After verification, remove `restores/verify-1d663750` from the root Kustomization through GitOps. The restored PVC is protected from Argo CD pruning and will remain until deliberately retired. Use a fresh claim for any subsequent restore.
 
 Confirm the ExternalSecret is Ready, the NFS claim is Bound and `status.lastSyncTime` advances with `status.nextSyncTime` scheduled. Check worker logs and temporary snapshot/PVC cleanup. A 1 GiB cache PVC can persist between runs. Check the QNAP repository and [test both recovery points](restores/README.md) before relying on the backup.
 

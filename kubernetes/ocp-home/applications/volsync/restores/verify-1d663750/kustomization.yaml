@@ -6,12 +6,15 @@ resources:
   - ../backup-test
   - job.yaml
 
-# Keep this test on the verified recovery point as hourly backups continue.
+# Verification phase only. The manual restore completed and its mover has exited.
 patches:
   - target:
       kind: ReplicationDestination
       name: backup-test-data-restored
     patch: |-
+      - op: add
+        path: /spec/paused
+        value: true
       - op: add
         path: /spec/restic/restoreAsOf
         value: "2026-12-14T21:29:45Z"

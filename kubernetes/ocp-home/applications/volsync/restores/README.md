@@ -52,7 +52,9 @@ oc_home -n backup-test get pvc backup-test-data-restored -o wide
 oc_home -n backup-test get jobs,pods
 ```
 
-Check `status.lastManualSync` against `spec.trigger.manual` and inspect worker logs for the selected snapshot. VolSync cleans up the destination cache after success. Verify file contents before switching claims.
+Wait until `status.lastManualSync` matches `spec.trigger.manual`, `status.latestMoverStatus.result` is `Successful` and the destination mover pod has exited. Confirm the selected snapshot in the mover logs. VolSync cleans up the destination cache after success.
+
+Deploy verification in a separate GitOps sync after those checks. A later Argo CD sync wave alone allowed verification to start while VolSync was still retrying. On LVMS, set `readOnly: true` on the verifier's `volumeMounts` entry and leave `volumes[].persistentVolumeClaim.readOnly` unset. This lets the node prepare permissions and SELinux labels while the container has read-only access.
 
 ## Verify and cut over
 
