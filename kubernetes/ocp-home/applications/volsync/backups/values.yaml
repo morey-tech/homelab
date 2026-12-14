@@ -10,6 +10,10 @@ claims:
   wingspan-scoring:
     wingspan-scoring-db: 50
 
+# Temporary namespace/PVC -> unique request string for a stale Restic lock.
+# Remove the entry after a successful sync reports status.restic.lastUnlocked.
+unlocks: {}
+
 storageClass: lvms-lvm-nvme1n1-vg
 snapshotClass: lvms-lvm-nvme1n1-vg
 repository:

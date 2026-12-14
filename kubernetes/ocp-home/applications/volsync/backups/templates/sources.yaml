@@ -8,7 +8,8 @@
 {{- if hasKey $minutes $slot }}
 {{- fail (printf "Duplicate backup minute %s for %s/%s and %s" $slot $namespace $pvc (get $minutes $slot)) }}
 {{- end }}
-{{- $_ := set $minutes $slot (printf "%s/%s" $namespace $pvc) }}
+{{- $claim := printf "%s/%s" $namespace $pvc }}
+{{- $_ := set $minutes $slot $claim }}
 ---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
@@ -52,6 +53,9 @@ spec:
     schedule: "{{ $slot }} * * * *"
   restic:
     repository: restic-{{ $pvc }}
+    {{- with index $.Values.unlocks $claim }}
+    unlock: {{ . | quote }}
+    {{- end }}
     copyMethod: Snapshot
     storageClassName: {{ $.Values.storageClass }}
     volumeSnapshotClassName: {{ $.Values.snapshotClass }}
@@ -80,5 +84,13 @@ spec:
         volumeSource:
           persistentVolumeClaim:
             claimName: restic-repositories
+{{- end }}
+{{- end }}
+{{- range $claim, $request := .Values.unlocks }}
+{{- if not (has $claim (values $minutes)) }}
+{{- fail (printf "Cannot unlock unenrolled claim %s" $claim) }}
+{{- end }}
+{{- if or (not (kindIs "string" $request)) (not (trim $request)) }}
+{{- fail (printf "Unlock request for %s must be a nonempty string" $claim) }}
 {{- end }}
 {{- end }}

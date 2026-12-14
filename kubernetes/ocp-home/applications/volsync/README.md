@@ -48,6 +48,25 @@ helm template volsync "$app/backups" --namespace volsync -f "$inventory" |
 
 To enroll another claim, add it to the inventory in the repository that owns the workload. Confirm the claim is mounted, uses filesystem mode and supports the selected CSI snapshot class. Reuse the namespace map for additional claims. New namespaces and workload PVCs must already exist. The controller needs no redeployment.
 
+## Repository locks
+
+Changing mover settings during a transfer can replace a running Job and leave a lock behind. Plan such edits between runs. Capture the pod name and timestamp from the lock error. Check that pod, all active backup and restore jobs, and any external Restic sessions against the same repository. Wait for active work to finish.
+
+For an abandoned lock created on another host, [Restic 0.19.1](https://github.com/restic/restic/blob/v0.19.1/internal/restic/lock.go) considers it stale after more than 30 minutes without refresh. Age alone does not remove it. After verifying the repository is idle, add a temporary top-level entry in the inventory owning the claim. For example, a request for CCPT would look like this.
+
+```yaml
+unlocks:
+  ccpt/ccpt-db: "stale-lock-20261214T120000Z"
+```
+
+Use a unique request string for each incident. The chart passes it to `spec.restic.unlock` only on that source. [VolSync runs normal `restic unlock`](https://github.com/backube/volsync/blob/v0.17.0/mover-restic/entry.sh) before the next triggered backup. The request does not trigger a backup itself. Do not force removal of all locks. Wait for a completed backup with `status.restic.lastUnlocked` matching the request, verify retention succeeded, then remove the entry through GitOps.
+
+```bash
+oc_home -n ccpt get jobs,pods,replicationdestinations
+oc_home -n ccpt get replicationsource ccpt-db \
+  -o jsonpath='{.spec.restic.unlock}{"\t"}{.status.restic.lastUnlocked}{"\t"}{.status.latestMoverStatus.result}{"\n"}'
+```
+
 ## Velero cutover
 
 Leave the four existing hourly production labels and both Velero schedules in place during initial enrollment. After the reviewed changes sync, check both repositories' revisions and all 15 sources.
