@@ -1,0 +1,68 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: verify-restore-1d663750
+  annotations:
+    argocd.argoproj.io/sync-wave: "20"
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 420
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: verify
+          image: docker.io/library/busybox@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
+          workingDir: /restore
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              # Digests from the independent QNAP restore, checked against the live writer.
+              expected_meta=ae50f8fb18def69279a39101a1b969911c18dc3d322388192231972e545576a6
+              expected_data=9ec3ff560f623ff42fdf03624e00154ef07655a42110cf927a3a0ba58980eea1
+              # Argo CD can start this Job while VolSync is still restoring files.
+              for _ in $(seq 1 60); do
+                set -- test-*.txt
+                if [ ! -f "$1" ]; then set --; fi
+                if [ "$#" -eq 344 ]; then
+                  meta=$(stat -c '%n %u %g %a %s' "$@" | sha256sum)
+                  if [ "${meta%% *}" = "$expected_meta" ]; then
+                    data=$(sha256sum "$@" | sha256sum)
+                    if [ "${data%% *}" = "$expected_data" ]; then
+                      echo "Verified 344 files from 1d663750 including content, names, UID, GID, modes and sizes"
+                      exit 0
+                    fi
+                  fi
+                fi
+                sleep 5
+              done
+              echo "Restore verification failed for $# files. Metadata hash ${meta:-unavailable}, content hash ${data:-unchecked}" >&2
+              exit 1
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 250m
+              memory: 64Mi
+          volumeMounts:
+            - name: restored
+              mountPath: /restore
+              readOnly: true
+      volumes:
+        - name: restored
+          persistentVolumeClaim:
+            claimName: backup-test-data-restored
+            readOnly: true

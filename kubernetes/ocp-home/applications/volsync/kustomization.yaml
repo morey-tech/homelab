@@ -5,3 +5,4 @@ kind: Kustomization
 resources:
   - controller
   - backups/backup-test
+  - restores/verify-1d663750
