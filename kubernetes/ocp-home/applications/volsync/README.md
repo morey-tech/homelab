@@ -63,11 +63,11 @@ oc_home -n backup-test get jobs,pods,pvc,volumesnapshots
 oc_home -n backup-test get events --sort-by=.lastTimestamp
 ```
 
-For the restore test, confirm the mover selected snapshot `1d663750` and the Job verified all 344 files.
+For the restore test, confirm the mover selected snapshot `1d663750` and the Job verified all 344 files. Check the mode result separately. The Job distinguishes exact snapshot permissions from the [expected change on this OpenShift mount](restores/README.md#file-modes-on-openshift).
 
 ```bash
 oc_home -n backup-test get replicationdestination backup-test-data-restored -o yaml
-oc_home -n backup-test logs job/verify-final-restore-1d663750
+oc_home -n backup-test logs job/verify-mounted-restore-1d663750
 ```
 
 After verification, remove `restores/verify-1d663750` from the root Kustomization through GitOps. The restored PVC is protected from Argo CD pruning and will remain until deliberately retired. Use a fresh claim for any subsequent restore.

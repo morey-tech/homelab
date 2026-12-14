@@ -13,6 +13,7 @@ sudo mkdir -p /mnt/ocp-home-restic
 sudo mount -t nfs -o vers=4,hard \
   qnap-01.rh-lab.morey.tech:/storage-mass/ocp-home/restic \
   /mnt/ocp-home-restic
+recovery_dir=$(mktemp -d /tmp/backup-test-restore.XXXXXX)
 (
   set -eu
   export RESTIC_REPOSITORY=/mnt/ocp-home-restic/backup-test/backup-test-data
@@ -23,8 +24,7 @@ sudo mount -t nfs -o vers=4,hard \
   restic check --read-data
   read -r -p 'Snapshot ID or latest: ' snapshot_id
   restic ls "$snapshot_id"
-  recovery_dir=$(mktemp -d /tmp/backup-test-restore.XXXXXX)
-  restic restore "$snapshot_id" --target "$recovery_dir" --verify
+  restic restore "$snapshot_id" --target "${recovery_dir:?}" --verify
   find "$recovery_dir" -name 'test-*.txt' -exec stat -c '%u:%g %a %s %n' {} +
 )
 sudo umount /mnt/ocp-home-restic
@@ -55,6 +55,26 @@ oc_home -n backup-test get jobs,pods
 Wait until `status.lastManualSync` matches `spec.trigger.manual`, `status.latestMoverStatus.result` is `Successful` and the destination mover pod has exited. Confirm the selected snapshot in the mover logs. VolSync cleans up the destination cache after success.
 
 Deploy verification in a separate GitOps sync after those checks. A later Argo CD sync wave alone allowed verification to start while VolSync was still retrying. On LVMS, set `readOnly: true` on the verifier's `volumeMounts` entry and leave `volumes[].persistentVolumeClaim.readOnly` unset. This lets the node prepare permissions and SELinux labels while the container has read-only access.
+
+## File modes on OpenShift
+
+The verifier container mounts `/restore` read-only. Before the container starts, [Kubernetes can apply the pod's `fsGroup`](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#configure-volume-permission-and-ownership-change-policy-for-pods). With `OnRootMismatch`, a mismatch at the volume root can trigger recursive changes. On a writable node mount, [the kubelet adds the permission bits in `0660`](https://github.com/kubernetes/kubernetes/blob/v1.32.0/pkg/volume/volume_linux.go#L77-L91) to regular files.
+
+For `backup-test` snapshot `1d663750`, 328 files had mode `0664` and 16 had `0644`. The [verification Job](verify-1d663750/job.yaml) accepts two complete metadata hashes. One covers the original modes. The other covers the same files with group write added to exactly those 16 files. Both require the original filenames, numeric UIDs and GIDs, sizes and content. Any other change fails verification.
+
+Reproduce both hashes from the independent Linux restore of this snapshot, with original ownership preserved, before mounting it in OpenShift.
+
+```bash
+(
+  set -euo pipefail
+  cd "${recovery_dir:?}"
+  export LC_ALL=C
+  stat -c '%n %u %g %a %s' test-*.txt | sha256sum
+  stat -c '%n %u %g %a %s' test-*.txt | awk '$4 == "644" { $4 = "664" } 1' | sha256sum
+)
+```
+
+This allowance is specific to this test. For workloads requiring exact permissions, check the original modes independently and confirm how the application mounts the restored volume before cutover.
 
 ## Verify and cut over
 
