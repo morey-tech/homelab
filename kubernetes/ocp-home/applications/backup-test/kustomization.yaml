@@ -1,12 +1,7 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
+# Retain the test data until the protected storage is ready for final removal.
 resources:
   - namespace.yaml
   - pvc.yaml
-  - deployment.yaml
-
-# Keep the original 344 files unchanged for the non-root backup comparison.
-replicas:
-  - name: backup-test
-    count: 0

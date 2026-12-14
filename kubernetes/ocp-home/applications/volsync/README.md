@@ -35,7 +35,7 @@ VolSync copies a temporary CSI snapshot claim, retains 24 hourly, 7 daily, 4 wee
 
 ## Render locally
 
-Run from the public checkout with the sibling private checkout available. The root Kustomization alone renders the controller and the isolated test resources. Argo CD renders the backup chart separately.
+Run from the public checkout with the sibling private checkout available. The root Kustomization alone renders the controller and temporary cleanup resources. Argo CD renders the backup chart separately.
 
 ```bash
 app=kubernetes/ocp-home/applications/volsync
@@ -67,3 +67,19 @@ oc_home -n velero-system get schedules.velero.io
 3. In a separate reviewed change, remove the hourly labels from [CCPT](../ccpt/pvc.yaml), [Home Assistant](../home-assistant/deployment.yaml), [Immich's inherited metadata](../immich/postgresql-cluster.yaml) and [Wingspan](../wingspan-scoring/pvc.yaml) only after coverage is verified. Check the live PVC labels, especially those managed by CloudNativePG. Preserve Velero history, the independent restore-test namespace and the VM's daily configuration.
 
 [Monitoring](controller/monitoring.yaml) checks the authenticated metrics endpoint and overdue sources. Confirm `up{namespace="volsync",service="volsync-metrics"} == 1` and verify alert delivery. The overdue rule needs an existing source series. Compare the source inventory with Git to detect missing sources.
+
+## Retire the test workload
+
+The non-root mover saved snapshot `9cea5acc` on QNAP. The complete data check and all 344 files matched the stopped writer's audit, including owners and permissions. The separate restore and the LVMS safety snapshot remain available. No in-place overwrite ran.
+
+The first cleanup sync removes the stopped writer, the manual test source, its Secret and the controller-managed cache. It leaves the original PVC and namespace in the workload Application. [The transition manifest](retiring-storage.yaml) replaces the pruning exclusions on the restored PVC, safety snapshot and NFS binding. The static NFS PV keeps its `Retain` policy. The test Application stops creating its namespace automatically.
+
+```bash
+oc_home -n backup-test get deployments,jobs,pods,replicationsources,replicationdestinations,pvc,volumesnapshots
+oc_home get pv restic-repositories-backup-test -o yaml
+oc_home -n openshift-gitops get application backup-test -o yaml
+```
+
+After sync, confirm there are no movers or cache claims. Verify the four transition objects have lost `Prune=false` and the test Application no longer has `CreateNamespace=true`. The ApplicationSet uses `create-update`, so deleting the directory alone leaves a stale Application.
+
+In a separate reviewed sync, remove the transition resources and set the test Kustomization to `resources: []`. Verify removal of the local test claims, LVMS safety snapshot, namespace and NFS binding. Preserve the QNAP repositories and existing Velero history, including the independently retained legacy snapshot content.

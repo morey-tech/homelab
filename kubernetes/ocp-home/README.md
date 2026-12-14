@@ -29,7 +29,6 @@ oc login -u admin --server=https://api.ocp-home.rh-lab.morey.tech:6443
 | CCPT | ccpt | [ccpt.apps.ocp-home](https://ccpt.apps.ocp-home.rh-lab.morey.tech) | Custom application | - |
 | Wingspan Scoring | wingspan-scoring | [wingspan-scoring.apps.ocp-home](https://wingspan-scoring.apps.ocp-home.rh-lab.morey.tech) | Custom application | - |
 | RHSCA | rhsca | - | Custom application | - |
-| backup-test | backup-test | - | Backup testing workload | Stopped writer for a manual non-root Restic backup |
 | VolSync | volsync | - | Hourly LVMS application backups to QNAP NFS | [Schedules and storage](applications/volsync/README.md), [recovery](applications/volsync/restores/README.md) |
 
 ## Infrastructure Components

@@ -1,9 +1,6 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-# No restore movers during the non-root test. Keep the existing recovery copies.
 resources:
   - controller
-  - backups/backup-test
-  - restores/backup-test/pvc.yaml
-  - restores/rehearsal/safety-snapshot.yaml
+  - retiring-storage.yaml

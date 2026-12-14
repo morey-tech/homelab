@@ -1,7 +1,0 @@
-apiVersion: volsync.backube/v1alpha1
-kind: ReplicationSource
-metadata:
-  name: backup-test-data
-  namespace: backup-test
-spec:
-  paused: true
