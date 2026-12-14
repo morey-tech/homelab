@@ -29,8 +29,8 @@ oc login -u admin --server=https://api.ocp-home.rh-lab.morey.tech:6443
 | CCPT | ccpt | [ccpt.apps.ocp-home](https://ccpt.apps.ocp-home.rh-lab.morey.tech) | Custom application | - |
 | Wingspan Scoring | wingspan-scoring | [wingspan-scoring.apps.ocp-home](https://wingspan-scoring.apps.ocp-home.rh-lab.morey.tech) | Custom application | - |
 | RHSCA | rhsca | - | Custom application | - |
-| backup-test | backup-test | - | Backup testing workload | Velero |
-| VolSync | volsync | - | LVMS filesystem backups | [Controller and monitoring](applications/volsync/README.md) |
+| backup-test | backup-test | - | Backup testing workload | Velero snapshots and hourly restic backups |
+| VolSync | volsync | - | LVMS filesystem backups to QNAP NFS | [Schedules and storage](applications/volsync/README.md), [recovery](applications/volsync/restores/README.md) |
 
 ## Infrastructure Components
 
@@ -124,8 +124,8 @@ metadata:
 
 ### Backup Strategy
 
-- **Velero** backs up application namespaces
-- **PV Snapshots** via ODF CSI driver
+- **Velero** backs up selected Kubernetes resources and retains local CSI snapshots. The inspected LVMS backup kept volume data on the node.
+- **[VolSync](applications/volsync/README.md)** manages the controller and backup definitions in one Argo CD Application. It copies `backup-test/backup-test-data` to an encrypted restic repository on QNAP every hour. Additional PVCs require explicit enrollment.
 - **External Backups**: Immich photos backed up to external NAS (separate from Velero)
 
 ## Managing Applications

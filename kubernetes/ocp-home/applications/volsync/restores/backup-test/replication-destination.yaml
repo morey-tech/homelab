@@ -1,0 +1,27 @@
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationDestination
+metadata:
+  name: backup-test-data-restored
+spec:
+  trigger:
+    manual: restore-backup-test-data-1
+  restic:
+    # Reuse the original repository, even if the restored PVC/PV has a new name.
+    repository: restic-backup-test-data
+    destinationPVC: backup-test-data-restored
+    copyMethod: Direct
+    previous: 0
+    storageClassName: lvms-lvm-nvme1n1-vg
+    cacheStorageClassName: lvms-lvm-nvme1n1-vg
+    cacheCapacity: 1Gi
+    cacheAccessModes:
+      - ReadWriteOnce
+    cleanupCachePVC: true
+    moverSecurityContext:
+      runAsUser: 0
+      runAsGroup: 0
+    moverVolumes:
+      - mountPath: repositories
+        volumeSource:
+          persistentVolumeClaim:
+            claimName: restic-repositories

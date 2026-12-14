@@ -2,5 +2,8 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: backup-test
+  annotations:
+    # Let VolSync movers read and restore files with their original ownership.
+    volsync.backube/privileged-movers: "true"
   labels:
     backup.velero.io/schedule: hourly

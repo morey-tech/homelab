@@ -1,0 +1,34 @@
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationSource
+metadata:
+  name: backup-test-data
+  annotations:
+    # Install the CRDs, controller, repository claim and ExternalSecret first.
+    argocd.argoproj.io/sync-wave: "10"
+spec:
+  sourcePVC: backup-test-data
+  trigger:
+    schedule: "17 * * * *"
+  restic:
+    repository: restic-backup-test-data
+    copyMethod: Snapshot
+    storageClassName: lvms-lvm-nvme1n1-vg
+    volumeSnapshotClassName: lvms-lvm-nvme1n1-vg
+    cacheStorageClassName: lvms-lvm-nvme1n1-vg
+    cacheCapacity: 1Gi
+    cacheAccessModes:
+      - ReadWriteOnce
+    retain:
+      hourly: 24
+      daily: 7
+      weekly: 4
+      monthly: 3
+    pruneIntervalDays: 7
+    moverSecurityContext:
+      runAsUser: 0
+      runAsGroup: 0
+    moverVolumes:
+      - mountPath: repositories
+        volumeSource:
+          persistentVolumeClaim:
+            claimName: restic-repositories
