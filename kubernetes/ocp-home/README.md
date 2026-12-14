@@ -30,6 +30,7 @@ oc login -u admin --server=https://api.ocp-home.rh-lab.morey.tech:6443
 | Wingspan Scoring | wingspan-scoring | [wingspan-scoring.apps.ocp-home](https://wingspan-scoring.apps.ocp-home.rh-lab.morey.tech) | Custom application | - |
 | RHSCA | rhsca | - | Custom application | - |
 | backup-test | backup-test | - | Backup testing workload | Velero |
+| VolSync | volsync | - | LVMS filesystem backups | [Controller and monitoring](applications/volsync/README.md) |
 
 ## Infrastructure Components
 

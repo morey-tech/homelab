@@ -1,0 +1,53 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: volsync
+
+helmCharts:
+  - name: volsync
+    repo: https://backube.github.io/helm-charts
+    version: 0.17.0
+    releaseName: volsync
+    namespace: volsync
+    includeCRDs: true
+    apiVersions:
+      # Helm runs offline under Kustomize; explicitly enable OpenShift defaults.
+      - security.openshift.io/v1/SecurityContextConstraints
+    valuesInline:
+      manageCRDs: true
+      metrics:
+        disableAuth: false
+      resources:
+        requests:
+          cpu: 100m
+          memory: 128Mi
+        limits:
+          memory: 1Gi
+
+resources:
+  - monitoring.yaml
+
+patches:
+  # Keep the large CRD schemas out of the last-applied annotation.
+  - target:
+      kind: CustomResourceDefinition
+    patch: |
+      - op: add
+        path: /metadata/annotations/argocd.argoproj.io~1sync-options
+        value: ServerSideApply=true
+  - path: metrics-tls-patch.yaml
+  - target:
+      kind: Deployment
+      name: volsync
+    patch: |
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: --metrics-cert-path=/etc/volsync/metrics-tls
+  - target:
+      kind: Service
+      name: volsync-metrics
+    patch: |
+      - op: add
+        path: /metadata/annotations
+        value:
+          service.beta.openshift.io/serving-cert-secret-name: volsync-metrics-tls

@@ -1,0 +1,67 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: volsync-service-ca
+  annotations:
+    service.beta.openshift.io/inject-cabundle: "true"
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: volsync-prometheus-metrics
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: volsync-metrics-reader
+subjects:
+  - kind: ServiceAccount
+    name: prometheus-k8s
+    namespace: openshift-monitoring
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: volsync
+spec:
+  selector:
+    matchLabels:
+      control-plane: volsync-controller
+  endpoints:
+    - port: https
+      scheme: https
+      path: /metrics
+      interval: 30s
+      bearerTokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
+      tlsConfig:
+        serverName: volsync-metrics.volsync.svc
+        ca:
+          configMap:
+            name: volsync-service-ca
+            key: service-ca.crt
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: volsync
+spec:
+  groups:
+    - name: volsync
+      rules:
+        - alert: VolSyncMetricsUnavailable
+          expr: |
+            max(up{namespace="volsync",service="volsync-metrics"}) == 0
+            or absent(up{namespace="volsync",service="volsync-metrics"})
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: VolSync metrics are unavailable on ocp-home
+            description: Check the volsync Application, controller, ServiceMonitor, serving certificate and metrics RBAC.
+        - alert: VolSyncBackupOutOfSync
+          expr: volsync_volume_out_of_sync{role="source",method="restic"} == 1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'VolSync backup {{ $labels.obj_namespace }}/{{ $labels.obj_name }} is overdue'
+            description: A scheduled backup has not completed within its interval. Check ReplicationSource status, mover logs, the repository Secret, NFS access and LVMS capacity.
