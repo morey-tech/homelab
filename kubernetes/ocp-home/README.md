@@ -30,7 +30,7 @@ oc login -u admin --server=https://api.ocp-home.rh-lab.morey.tech:6443
 | Wingspan Scoring | wingspan-scoring | [wingspan-scoring.apps.ocp-home](https://wingspan-scoring.apps.ocp-home.rh-lab.morey.tech) | Custom application | - |
 | RHSCA | rhsca | - | Custom application | - |
 | backup-test | backup-test | - | Backup testing workload | Stopped writer for a manual non-root Restic backup |
-| VolSync | volsync | - | LVMS filesystem backups to QNAP NFS | [Schedules and storage](applications/volsync/README.md), [recovery](applications/volsync/restores/README.md) |
+| VolSync | volsync | - | Hourly LVMS application backups to QNAP NFS | [Schedules and storage](applications/volsync/README.md), [recovery](applications/volsync/restores/README.md) |
 
 ## Infrastructure Components
 
@@ -46,7 +46,7 @@ oc login -u admin --server=https://api.ocp-home.rh-lab.morey.tech:6443
 - **OpenShift Virtualization (CNV)** - VM workloads
 - **OpenShift NFD** - Node Feature Discovery (GPU detection)
 - **OpenShift Data Foundation** - Ceph storage (RBD, CephFS)
-- **Velero** - Backup and disaster recovery
+- **Velero** - Existing CSI snapshots retained during the [VolSync migration](applications/volsync/README.md#velero-cutover)
 
 **Storage Classes**:
 - `ocs-storagecluster-ceph-rbd` - Block storage (ODF)
@@ -125,7 +125,7 @@ metadata:
 ### Backup Strategy
 
 - **Velero** backs up selected Kubernetes resources and retains local CSI snapshots. The inspected LVMS backup kept volume data on the node.
-- **[VolSync](applications/volsync/README.md)** manages the controller and backup definitions in one Argo CD Application. The current test backs up `backup-test/backup-test-data` once to a separate encrypted repository on QNAP. Additional PVCs require explicit enrollment.
+- **[VolSync](applications/volsync/README.md)** manages the controller and both public and private backup inventories in one Argo CD Application. Each enrolled filesystem claim has its own encrypted Restic repository on QNAP.
 - **External Backups**: Immich photos backed up to external NAS (separate from Velero)
 
 ## Managing Applications

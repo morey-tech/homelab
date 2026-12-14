@@ -1,0 +1,5 @@
+apiVersion: v2
+name: volsync-backups
+description: Hourly LVMS snapshot backups to the OCP Home Restic share
+type: application
+version: 0.1.0

@@ -50,4 +50,20 @@ spec:
       source:
         directory:
           recurse: true
+    {{- else if eq .path.basename "volsync" }}
+    spec:
+      source: null
+      sources:
+        - repoURL: https://github.com/morey-tech/homelab.git
+          targetRevision: HEAD
+          path: '{{.path.path}}'
+        - repoURL: https://github.com/morey-tech/homelab.git
+          targetRevision: HEAD
+          path: '{{.path.path}}/backups'
+          helm:
+            valueFiles:
+              - $private/kubernetes/ocp-home/volsync/values.yaml
+        - repoURL: https://github.com/morey-tech/homelab-private.git
+          targetRevision: HEAD
+          ref: private
     {{ end }}

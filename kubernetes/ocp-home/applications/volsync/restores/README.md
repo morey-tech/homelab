@@ -1,100 +1,55 @@
-# Restore backup-test data
+# Restore an application PVC
 
-For the [non-root backup test](../README.md#run-one-non-root-backup), verify the new repository outside Kubernetes. The [in-place rehearsal](rehearsal/README.md) stopped after the initial audit. Its manifests are inactive. The separate-claim example target already holds the first restore.
+Use an isolated directory or an empty PVC first. Keep the original, its repository and the writer's current configuration available for rollback. Do not overwrite a mounted live database. The example uses `ccpt/ccpt-db`.
 
-Keep the original path and password for each backup. The new test uses `backup-test-data-nonroot`, the rollback backup uses `backup-test-data` and the replacement uses `backup-test-data-restored`.
+## Check the repository outside OpenShift
 
-## Verify the repository outside Kubernetes
-
-Use a Linux host with NFS access and restic 0.19.1 or a compatible newer version. Run while the mover is idle. Restic needs access to repository locks. Retrieve the Login password for Bitwarden item `022dd396-3054-4af4-8fb8-b52001597372` independently of OpenShift. Run the restore with sufficient local privileges to preserve ownership.
+On a trusted Linux host with NFS access and Restic 0.19.1, retrieve the standard password of Bitwarden Login `022dd396-3054-4af4-8fb8-b52001597372` independently of the cluster. Use a filesystem and account that can preserve numeric ownership. Allow enough free space for the restored files. Run while the mover is idle.
 
 ```bash
 sudo mkdir -p /mnt/ocp-home-restic
-sudo mount -t nfs -o vers=4,hard \
-  qnap-01.rh-lab.morey.tech:/storage-mass/ocp-home/restic \
-  /mnt/ocp-home-restic
-recovery_dir=$(mktemp -d /tmp/backup-test-restore.XXXXXX)
+recovery_dir=$(mktemp -d /tmp/ccpt-restore.XXXXXXXX)
 (
   set -eu
-  export RESTIC_REPOSITORY=/mnt/ocp-home-restic/backup-test/backup-test-data-nonroot
+  sudo mount -t nfs -o vers=4,hard \
+    qnap-01.rh-lab.morey.tech:/storage-mass/ocp-home/restic /mnt/ocp-home-restic
+  trap 'sudo umount /mnt/ocp-home-restic' EXIT
+  export RESTIC_REPOSITORY=/mnt/ocp-home-restic/ccpt/ccpt-db
   read -r -s -p 'Restic password from Bitwarden: ' RESTIC_PASSWORD
   printf '\n'
   export RESTIC_PASSWORD
   restic snapshots
   restic check --read-data
-  read -r -p 'Snapshot ID or latest: ' snapshot_id
-  restic ls "$snapshot_id"
-  restic restore "$snapshot_id" --target "${recovery_dir:?}" --verify
-  find "$recovery_dir" -name 'test-*.txt' -exec stat -c '%u:%g %a %s %n' {} +
+  read -r -p 'Verified snapshot ID: ' snapshot
+  restic ls "${snapshot:?}"
+  restic restore "$snapshot" --target "${recovery_dir:?}" --verify
+  find "$recovery_dir" -type f -exec stat -c '%n %u:%g %a %s' {} +
 )
-sudo umount /mnt/ocp-home-restic
 ```
 
-Compare the latest and an earlier snapshot in separate empty directories. Each file should contain timestamped writer entries up to that backup. Verify the expected files exist before requesting a cluster restore. An incorrect empty repository path can result in a mover completing without recovering any files.
+Record the snapshot ID, timestamp, filenames, content hashes and numeric metadata. Test a second recovery point in another empty directory. Validate the database offline, including any SQLite journal or WAL files. Do not expose restored secrets or run duplicate workers against live services.
 
-## Restore into a separate PVC through GitOps
+## Restore to another PVC through GitOps
 
-The following procedure describes the earlier test. Its Secret and destination are no longer in the active build. Recheck the repository, mover permissions and cutoff before reusing any example.
-
-1. Check that the [target PVC](backup-test/pvc.yaml) name is unused. The example uses `backup-test-data-restored` with 1 GiB of LVMS storage. The [destination](backup-test/replication-destination.yaml) references the existing `restic-repositories` claim and `restic-backup-test-data` Secret in `backup-test`.
-2. Choose the point in time. `previous: 0` selects the latest eligible snapshot, and `previous: 1` selects the preceding one. Use `restoreAsOf` with an RFC 3339 timestamp to anchor the selection while hourly backups continue. For another restore, choose a fresh destination name, empty PVC and unique manual trigger.
-3. Add `- restores/backup-test` under `resources` in the [root Kustomization](../kustomization.yaml). Review the rendered changes and deploy through the usual commit, human push and Argo CD workflow. The existing writer continues using its original claim.
-
-```bash
-kustomize build --enable-helm kubernetes/ocp-home/applications/volsync > /tmp/ocp-home-volsync.yaml
-```
-
-Check the deployed restore from Dev Spaces.
+1. Choose a previously unused PVC name in the workload namespace. Size it for the recovered files. Create its definition in the same repository as the workload. For private workloads, keep all claim names and restore definitions in the private checkout.
+2. In a reviewed restore manifest, define a `volsync.backube/v1alpha1` ReplicationDestination using the existing repository Secret and the existing namespace's `restic-repositories` claim. Begin with `spec.paused: true`. Use a unique manual trigger, `copyMethod: Direct`, the new `destinationPVC`, `previous: 0` and an explicit RFC 3339 UTC `restoreAsOf`. Use the mover volume and cache settings from the [backup chart](../backups/templates/sources.yaml). The repository Secret must still point at the original directory.
+3. Review the rendered destination. Check the latest eligible snapshot at the cutoff still has the intended ID. Unpause in a separate sync. A recreated destination can repeat the same trigger. Verify the ID in mover logs even after a successful exit. An empty or incorrect repository can result in no data being restored.
+4. Wait for the mover to exit and `status.lastManualSync` to match. In a later sync, mount the result in an isolated verification workload. Set `volumeMounts[].readOnly: true` on the container and allow LVMS and SELinux to prepare the node mount. Check for changes to file modes from OpenShift's `fsGroup` against the independent restore. Verify owners, file contents and application integrity before cutover.
 
 ```bash
 oc_home() { oc --kubeconfig=/etc/ocp-home/kubeconfig --context=ocp-home-tailnet "$@"; }
-oc_home get nodes
-oc_home -n backup-test get replicationdestination backup-test-data-restored -o yaml
-oc_home -n backup-test get pvc backup-test-data-restored -o wide
-oc_home -n backup-test get jobs,pods
+oc_home -n ccpt get replicationsource ccpt-db -o yaml
+oc_home -n ccpt get replicationdestination,pvc,jobs,pods
 ```
 
-Wait until `status.lastManualSync` matches `spec.trigger.manual`, `status.latestMoverStatus.result` is `Successful` and the destination mover pod has exited. Confirm the selected snapshot in the mover logs. VolSync cleans up the destination cache after success.
+## Cutover or in-place recovery
 
-Deploy verification in a separate GitOps sync after those checks. A later Argo CD sync wave alone allowed verification to start while VolSync was still retrying. On LVMS, set `readOnly: true` on the verifier's `volumeMounts` entry and leave `volumes[].persistentVolumeClaim.readOnly` unset. This lets the node prepare permissions and SELinux labels while the container has read-only access.
+Drain writes and stop all replicas, workers and scheduled writers through GitOps. Pause the source and confirm no mover is running. Take a CSI safety snapshot and a separate verified rollback backup of the stopped data. Record the rollback ID and cutoff. For a manual checkpoint preserve all recovery points with `retain.last: unlimited`.
 
-## File modes on OpenShift
+For a claim switch, change the workload reference to the validated PVC. Retain the original until the application and a new scheduled backup are verified. Update the source PVC without losing the old repository path. Pause replication during the trial to prevent backups of tentative data.
 
-The verifier container mounts `/restore` read-only. Before the container starts, [Kubernetes can apply the pod's `fsGroup`](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#configure-volume-permission-and-ownership-change-policy-for-pods). With `OnRootMismatch`, a mismatch at the volume root can trigger recursive changes. On a writable node mount, [the kubelet adds the permission bits in `0660`](https://github.com/kubernetes/kubernetes/blob/v1.32.0/pkg/volume/volume_linux.go#L77-L91) to regular files.
+An in-place restore overwrites the original claim. Preview `restic restore` with `--delete --dry-run -vv` on a local copy of the stopped data. Only after review, use the original claim as the destination with `enableFileDeletion: true` to remove files absent from the chosen point. Any interrupted restore can leave a partial filesystem. Keep the writer stopped until a fresh audit matches the selected backup.
 
-For `backup-test` snapshot `1d663750`, 328 files had mode `0664` and 16 had `0644`. The [verification Job](verify-1d663750/job.yaml) accepts two complete metadata hashes. One covers the original modes. The other covers the same files with group write added to exactly those 16 files. Both require the original filenames, numeric UIDs and GIDs, sizes and content. Any other change fails verification.
+For rollback, switch back to the untouched claim or restore the verified safety backup with a fresh trigger and its recorded cutoff. A rollback discards writes accepted during testing. Recheck data and ownership before restarting writers. Remove temporary destinations, resume scheduled protection and verify a successful backup before retiring safety copies.
 
-Reproduce both hashes from the independent Linux restore of this snapshot, with original ownership preserved, before mounting it in OpenShift.
-
-```bash
-(
-  set -euo pipefail
-  cd "${recovery_dir:?}"
-  export LC_ALL=C
-  stat -c '%n %u %g %a %s' test-*.txt | sha256sum
-  stat -c '%n %u %g %a %s' test-*.txt | awk '$4 == "644" { $4 = "664" } 1' | sha256sum
-)
-```
-
-This allowance is specific to this test. For workloads requiring exact permissions, check the original modes independently and confirm how the application mounts the restored volume before cutover.
-
-## Verify and cut over
-
-Mount the restored PVC read-only at `/restore` alongside `/data` through a reviewed change to the [writer Deployment](../../backup-test/deployment.yaml). The writer appends every minute, so each restored file should match the corresponding prefix of its live counterpart. Compare numeric UIDs, GIDs and modes as well.
-
-```bash
-oc_home -n backup-test exec deployment/backup-test -- sh -ec '
-  for saved in /restore/test-*.txt; do
-    test -s "$saved"
-    live=/data/${saved##*/}
-    test "$(stat -c "%u:%g %a" "$saved")" = "$(stat -c "%u:%g %a" "$live")"
-    head -c "$(wc -c < "$saved")" "$live" | cmp - "$saved"
-    tail -n 1 "$saved"
-  done'
-```
-
-For an actual cutover, stop the writer through GitOps, remove the verification mount, switch its data claim and start it again. Confirm it can append new entries. Update the ReplicationSource to protect the new claim before retiring the original. Keep the original PVC for rollback until the next backup and recovery checks pass.
-
-Remove the completed destination from the active configuration when finished. The restored PVC and repository volumes have `Prune=false,Delete=false` and the NFS PV has reclaim policy `Retain`. Retire these resources deliberately. An unchanged manual trigger prevents repeat restores only while the same ReplicationDestination and its status exist.
-
-See [VolSync restore options](https://volsync.readthedocs.io/en/stable/usage/restic/index.html#performing-a-restore) and [standalone restic recovery](https://restic.readthedocs.io/en/stable/050_restore.html).
+See [VolSync restore options](https://volsync.readthedocs.io/en/stable/usage/restic/index.html#performing-a-restore) and [standalone Restic recovery](https://restic.readthedocs.io/en/stable/050_restore.html).

@@ -1,0 +1,18 @@
+# Namespace -> filesystem PVC -> minute of the hour (UTC).
+# Argo CD merges the private inventory into this map.
+claims:
+  ccpt:
+    ccpt-db: 2
+  home-assistant:
+    home-assistant-config: 18
+  immich:
+    immich-postgresql-1: 34
+  wingspan-scoring:
+    wingspan-scoring-db: 50
+
+storageClass: lvms-lvm-nvme1n1-vg
+snapshotClass: lvms-lvm-nvme1n1-vg
+repository:
+  server: qnap-01.rh-lab.morey.tech
+  path: /storage-mass/ocp-home/restic
+  bitwardenLogin: 022dd396-3054-4af4-8fb8-b52001597372

@@ -1,0 +1,41 @@
+{{- range $namespace, $claims := .Values.claims }}
+{{- if not $claims }}{{ fail (printf "No claims selected for %s" $namespace) }}{{ end }}
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: restic-repositories-{{ $namespace }}
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  # Binding capacity only. Space is managed on the NAS.
+  capacity:
+    storage: 10Gi
+  accessModes: [ReadWriteMany]
+  volumeMode: Filesystem
+  storageClassName: ""
+  persistentVolumeReclaimPolicy: Retain
+  claimRef:
+    namespace: {{ $namespace }}
+    name: restic-repositories
+  mountOptions: [nfsvers=4, hard]
+  nfs:
+    server: {{ $.Values.repository.server }}
+    path: {{ $.Values.repository.path }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: restic-repositories
+  namespace: {{ $namespace }}
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes: [ReadWriteMany]
+  volumeMode: Filesystem
+  storageClassName: ""
+  volumeName: restic-repositories-{{ $namespace }}
+  resources:
+    requests:
+      storage: 10Gi
+{{- end }}
