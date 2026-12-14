@@ -6,7 +6,8 @@ resources:
   - controller
   - backups/backup-test
   - restores/verify-1d663750
+  - restores/rehearsal/safety-snapshot.yaml
 
-# Quiesce only. The workload Application stops the writer independently.
+# Take one rollback backup while the writer is stopped. Keep the hourly schedule disabled.
 patches:
-  - path: restores/rehearsal/pause.yaml
+  - path: restores/rehearsal/checkpoint.yaml
