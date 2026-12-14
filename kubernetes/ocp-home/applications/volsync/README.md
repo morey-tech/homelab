@@ -17,7 +17,7 @@ Each inventory maps namespace to claim name to UTC minute of the hour. The initi
 | `immich/immich-postgresql-1` | 34 | Test PostgreSQL recovery with the matching major version and extensions |
 | `wingspan-scoring/wingspan-scoring-db` | 50 | Check the restored database and saved scores |
 
-The 11 private entries occupy the other four-minute slots. The chart rejects overlapping minutes. Each new source can start immediately on the first sync. Each mover requests one CPU so the scheduler can queue initial backups on the single node. Allow for one 1 GiB cache per source and temporary LVMS snapshots and claims. Check thin-pool data and metadata usage during the first run.
+The 11 private entries occupy the other four-minute slots. The chart rejects overlapping minutes. Each new source can start immediately on the first sync. Each mover requests `250m` of CPU and can use up to one CPU. The smaller request lets the scheduler fit more concurrent backups on the single node. Allow for one 1 GiB cache per source and temporary LVMS snapshots and claims. Check thin-pool data and metadata usage during the first run.
 
 The scope excludes the scanner database, caches, downloads, inactive claims, test claims, existing NFS data, VM templates and the raw-block `rhsca/rhel9` disk. Preserve independent NAS protection for shared media, documents and photos.
 

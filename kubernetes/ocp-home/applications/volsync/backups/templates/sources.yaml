@@ -67,10 +67,10 @@ spec:
     moverSecurityContext:
       runAsNonRoot: true
       fsGroupChangePolicy: OnRootMismatch
-    # New sources can all start immediately. Budget CPU for each initial copy.
+    # Let more movers share the node when initial backups start together.
     moverResources:
       requests:
-        cpu: "1"
+        cpu: 250m
         memory: 256Mi
       limits:
         cpu: "1"
