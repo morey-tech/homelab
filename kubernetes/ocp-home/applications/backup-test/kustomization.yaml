@@ -6,7 +6,7 @@ resources:
   - pvc.yaml
   - deployment.yaml
 
-# In-place rehearsal. Keep the writer stopped until the restored claim is verified.
+# Keep the original 344 files unchanged for the non-root backup comparison.
 replicas:
   - name: backup-test
     count: 0

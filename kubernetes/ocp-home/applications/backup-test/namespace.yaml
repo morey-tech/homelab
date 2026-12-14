@@ -3,7 +3,7 @@ kind: Namespace
 metadata:
   name: backup-test
   annotations:
-    # Let VolSync movers read and restore files with their original ownership.
-    volsync.backube/privileged-movers: "true"
+    # Use the namespace's ordinary OpenShift identity for the next backup.
+    volsync.backube/privileged-movers: "false"
   labels:
     backup.velero.io/schedule: hourly
