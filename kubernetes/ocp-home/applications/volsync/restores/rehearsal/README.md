@@ -1,5 +1,7 @@
 # Rehearse an in-place restore and rollback
 
+**Stop before the overwrite.** The first checkpoint run saved `8b815f60` at 2026-12-14 22:10:31 UTC and completed at `2026-12-14T22:10:35Z`. It also expired the original `1d663750` snapshot record. The original files and metadata were recovered and verified in an isolated copy. The old cutoff in `restore.yaml` cannot select them on QNAP. Keep the destination disabled until a replacement recovery point is verified on QNAP and the cutoff and checks below are updated. Preserve the first restored PVC and the LVMS safety snapshot.
+
 This test overwrites the files on `backup-test/backup-test-data`. The Deployment, PVC and PV keep their names. Leave the first restore on `backup-test-data-restored` untouched. The only times the writer runs during the rehearsal are the two application checks.
 
 **Data at risk.** Snapshot `1d663750` ends at 2026-12-14 21:27:16 UTC. Restoring it removes later appends. [VolSync file deletion](https://volsync.readthedocs.io/en/stable/usage/restic/index.html#restore-options) also removes files absent from the snapshot. Rolling back discards writes made during the test. A failed [in-place restore](https://restic.readthedocs.io/en/stable/050_restore.html#restoring-in-place) may leave partially restored files. Keep the writer stopped if a check fails.
@@ -28,7 +30,7 @@ Require zero writer pods, no running movers, a ready Secret and `spec.paused: tr
 In the VolSync root, add `restores/rehearsal/safety-snapshot.yaml` to `resources` and replace the pause patch path with `restores/rehearsal/checkpoint.yaml`. Sync once. Keep the snapshot resource throughout the test.
 
 - [The LVMS snapshot](safety-snapshot.yaml) is a local fallback protected from Argo CD pruning. [CSI recovery](https://kubernetes.io/docs/concepts/storage/volume-snapshots/#provisioning-volumes-from-snapshots) can populate a **new** PVC from it if QNAP recovery fails.
-- [The one-time Restic backup](checkpoint.yaml) is the rollback copy for the **original** PVC. It replaces the schedule with a [manual trigger](https://volsync.readthedocs.io/en/stable/usage/triggers.html#manual) and omits retention for this run. The normal backup can use a temporary snapshot claim.
+- [The one-time Restic backup](checkpoint.yaml) is the rollback copy for the **original** PVC. It replaces the schedule with a [manual trigger](https://volsync.readthedocs.io/en/stable/usage/triggers.html#manual) and sets `retain.last: unlimited` for this run. [VolSync 0.17.0 defaults to keeping only the newest snapshot](https://github.com/backube/volsync/blob/v0.17.0/internal/controller/mover/restic/mover.go#L596-L639) when retention is absent or empty. The normal backup can use a temporary snapshot claim.
 
 ```bash
 oc_backup_test get volumesnapshot backup-test-before-in-place-1d663750 -o yaml

@@ -10,5 +10,6 @@ spec:
     schedule: null
     manual: before-in-place-1d663750
   restic:
-    # Do not expire the recovery point during the safety backup.
-    retain: null
+    # A missing policy makes VolSync pass --keep-last 1. Preserve every recovery point.
+    retain:
+      last: unlimited
