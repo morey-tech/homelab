@@ -7,7 +7,9 @@ resources:
   - backups/backup-test
   - restores/verify-1d663750
   - restores/rehearsal/safety-snapshot.yaml
+  - restores/rehearsal/replacement.yaml
 
-# Take one rollback backup while the writer is stopped. Keep the hourly schedule disabled.
+# Pause the completed checkpoint without changing its trigger or retention.
 patches:
   - path: restores/rehearsal/checkpoint.yaml
+  - path: restores/rehearsal/pause.yaml

@@ -1,0 +1,61 @@
+# Recreate the older recovery point separately from the original PVC's rollback backup.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: restic-backup-test-data-restored
+  namespace: backup-test
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: bitwarden-login
+  target:
+    name: restic-backup-test-data-restored
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    template:
+      engineVersion: v2
+      type: Opaque
+      data:
+        RESTIC_REPOSITORY: /mnt/repositories/backup-test/backup-test-data-restored
+        RESTIC_PASSWORD: "{{ .password }}"
+  data:
+    - secretKey: password
+      remoteRef:
+        # Both repositories hold copies of the same workload.
+        key: 022dd396-3054-4af4-8fb8-b52001597372
+        property: password
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
+---
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationSource
+metadata:
+  name: backup-test-replacement
+  namespace: backup-test
+  annotations:
+    argocd.argoproj.io/sync-wave: "10"
+spec:
+  sourcePVC: backup-test-data-restored
+  trigger:
+    manual: rebuild-1d663750
+  restic:
+    repository: restic-backup-test-data-restored
+    copyMethod: Snapshot
+    storageClassName: lvms-lvm-nvme1n1-vg
+    volumeSnapshotClassName: lvms-lvm-nvme1n1-vg
+    cacheStorageClassName: lvms-lvm-nvme1n1-vg
+    cacheCapacity: 1Gi
+    cacheAccessModes:
+      - ReadWriteOnce
+    retain:
+      last: unlimited
+    moverSecurityContext:
+      runAsUser: 0
+      runAsGroup: 0
+    moverVolumes:
+      - mountPath: repositories
+        volumeSource:
+          persistentVolumeClaim:
+            claimName: restic-repositories

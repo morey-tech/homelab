@@ -1,6 +1,6 @@
 # Rehearse an in-place restore and rollback
 
-**Stop before the overwrite.** The first checkpoint run saved `8b815f60` at 2026-12-14 22:10:31 UTC and completed at `2026-12-14T22:10:35Z`. It also expired the original `1d663750` snapshot record. The original files and metadata were recovered and verified in an isolated copy. The old cutoff in `restore.yaml` cannot select them on QNAP. Keep the destination disabled until a replacement recovery point is verified on QNAP and the cutoff and checks below are updated. Preserve the first restored PVC and the LVMS safety snapshot.
+**Stop before the overwrite.** The first checkpoint saved `8b815f60` and expired the original `1d663750` snapshot record. The original files and metadata were recovered and verified in an isolated copy. The old cutoff in [restore.yaml](restore.yaml) cannot select them on QNAP. Keep the in-place destination out of the build until the [replacement backup](#rebuild-the-older-point-from-the-first-restore) is verified. Preserve the first restored PVC and the LVMS safety snapshot.
 
 This test overwrites the files on `backup-test/backup-test-data`. The Deployment, PVC and PV keep their names. Leave the first restore on `backup-test-data-restored` untouched. The only times the writer runs during the rehearsal are the two application checks.
 
@@ -40,12 +40,46 @@ oc_backup_test get jobs,pods
 
 Require `readyToUse: true` on the new LVMS snapshot. Check that the backup started after the writer stopped, `status.lastManualSync` equals `before-in-place-1d663750`, the mover succeeded and its pod exited. Record the **new snapshot ID and source lastSyncTime in UTC** before changing the source again. A stale success or the original snapshot ID is insufficient.
 
-## 3. Prove rollback is possible before overwriting
+### Rebuild the older point from the first restore
 
-Switch the VolSync root patch back to `restores/rehearsal/pause.yaml`. Add `restores/rehearsal/restore.yaml` and `restores/rehearsal/audit.yaml` to `resources`. Sync with [the destination](restore.yaml) still paused. Confirm both source and destination are paused.
+This step is specific to the expired snapshot. The [verification Job](../verify-1d663750/job.yaml) checked all 344 files on `backup-test-data-restored`. OpenShift added group write to 16 files. The replacement should preserve those mounted modes and the original contents. It will have a new snapshot ID and timestamp.
+
+Keep the checkpoint patch and add [pause.yaml](pause.yaml) after it. Include [replacement.yaml](replacement.yaml) in the VolSync root. This takes one CSI snapshot backup of the **restored** claim. The temporary ExternalSecret uses the same Bitwarden Login and a separate directory on the shared NFS claim. The writer stays stopped.
+
+| Purpose | Repository under `/storage-mass/ocp-home/restic/backup-test/` | Repository Secret | Recovery point |
+|---|---|---|---|
+| Restore earlier data | `backup-test-data-restored` | `restic-backup-test-data-restored` | Record the replacement ID and completion time after sync |
+| Roll back to stopped writer | `backup-test-data` | `restic-backup-test-data` | `8b815f60` saved at 22:10:31 UTC, cutoff `2026-12-14T22:10:35Z` |
 
 ```bash
-oc_backup_test get replicationsource backup-test-data -o yaml
+oc_backup_test get externalsecret restic-backup-test-data-restored
+oc_backup_test get replicationsource backup-test-data backup-test-replacement -o yaml
+oc_backup_test get jobs,pods,pvc,volumesnapshots
+```
+
+Require the original source paused, the new ExternalSecret ready, `lastManualSync: rebuild-1d663750`, a successful mover and its pod gone. Record the new ID from the mover log and `status.lastSyncTime` in UTC. Repeat the [standalone check](../README.md#verify-the-repository-outside-kubernetes) with `RESTIC_REPOSITORY=/mnt/ocp-home-restic/backup-test/backup-test-data-restored` and a fresh extraction directory.
+
+```bash
+(
+  set -euo pipefail
+  cd "${recovery_dir:?}"
+  export LC_ALL=C
+  set -- test-*.txt
+  test "$#" -eq 344
+  sha256sum "$@" | sha256sum
+  stat -c '%n %u %g %a %s' "$@" | sha256sum
+  tail -n 1 test-20261214.txt
+)
+```
+
+Require the content and mounted metadata hashes in step 4 and a final entry at 21:27:16 UTC. Confirm the rollback repository still contains `8b815f60`.
+
+## 3. Prove rollback is possible before overwriting
+
+After verification, pause `backup-test-replacement` and keep the original source paused. In [restore.yaml](restore.yaml), set `restic.repository` to `restic-backup-test-data-restored` and `restoreAsOf` to the verified replacement cutoff. Keep `destinationPVC: backup-test-data`. Add `restores/rehearsal/restore.yaml` and `restores/rehearsal/audit.yaml` to the VolSync root. Sync with the destination still paused. Confirm both sources and the destination are paused.
+
+```bash
+oc_backup_test get replicationsource backup-test-data backup-test-replacement -o yaml
 oc_backup_test get replicationdestination backup-test-in-place -o yaml
 oc_backup_test wait --for=condition=complete job/backup-test-in-place-before --timeout=180s
 oc_backup_test logs job/backup-test-in-place-before
@@ -69,7 +103,7 @@ Use [standalone recovery](../README.md#verify-the-repository-outside-kubernetes)
 )
 ```
 
-Confirm the marker from the live writer is present. Check that the latest eligible snapshot at the recorded safety cutoff is the new safety ID and at `2026-12-14T21:29:45Z` is `1d663750`. Preview the overwrite only on the extracted safety copy. Run this on the same Linux host after the standalone check has unmounted the repository. Restic prompts for the repository password.
+Confirm the marker from the live writer is present. Check that the latest eligible snapshot in each repository at its recorded cutoff matches the corresponding ID. Preview the replacement only on the extracted safety copy. Run this on the same Linux host after the standalone check has unmounted the repository. Restic prompts for the repository password.
 
 ```bash
 (
@@ -77,8 +111,9 @@ Confirm the marker from the live writer is present. Check that the latest eligib
   sudo mount -t nfs -o vers=4,hard \
     qnap-01.rh-lab.morey.tech:/storage-mass/ocp-home/restic /mnt/ocp-home-restic
   trap 'sudo umount /mnt/ocp-home-restic' EXIT
-  restic -r /mnt/ocp-home-restic/backup-test/backup-test-data \
-    restore 1d663750 --target "${recovery_dir:?}" --delete --dry-run -vv
+  read -r -p 'Verified replacement snapshot ID: ' replacement_id
+  restic -r /mnt/ocp-home-restic/backup-test/backup-test-data-restored \
+    restore "${replacement_id:?}" --target "${recovery_dir:?}" --delete --dry-run -vv
 )
 ```
 
@@ -86,7 +121,7 @@ Stop for any missing backup, mismatched digest, unexpected deletion or unverifie
 
 ## 4. Restore and verify the older point
 
-Remove only the audit resource from the VolSync root. Set `spec.paused: false` on `backup-test-in-place` in `restore.yaml`. Leave the source paused and the writer at zero. Inspect the rendered destination before the separate sync.
+Remove only the audit resource from the VolSync root. Set `spec.paused: false` on `backup-test-in-place` in `restore.yaml`. Leave both sources paused and the writer at zero. Inspect the rendered destination before the separate sync.
 
 ```bash
 kustomize build --enable-helm kubernetes/ocp-home/applications/volsync |
@@ -95,7 +130,7 @@ oc_backup_test get replicationdestination backup-test-in-place -o yaml
 oc_backup_test get jobs,pods
 ```
 
-The destination must reference `backup-test-data`, `restic-backup-test-data`, `copyMethod: Direct` and `enableFileDeletion: true`. After sync, require `status.lastManualSync: in-place-1d663750`, a successful mover, logs showing restoration of `1d663750` and no remaining destination mover pod. An empty restore is a failure even if the mover exits successfully.
+The destination must reference `backup-test-data`, `restic-backup-test-data-restored`, `copyMethod: Direct` and `enableFileDeletion: true`. After sync, require `status.lastManualSync: in-place-1d663750`, a successful mover, logs showing the verified **replacement ID** and no remaining destination mover pod. An empty restore is a failure even if the mover exits successfully.
 
 In the next sync, pause the destination, change the audit Job name to `backup-test-in-place-verify` and add the audit resource back. Check the result before starting the writer.
 
@@ -113,7 +148,7 @@ oc_backup_test logs job/backup-test-in-place-verify
 
 ## 5. Test the real writer
 
-After verification, set the writer replica count to one in its Kustomization and sync `backup-test`. Keep the source and destination paused. The test writer reports successful writes even if the shell redirect fails, so check disk contents directly.
+After verification, set the writer replica count to one in its Kustomization and sync `backup-test`. Keep both sources and the destination paused. The test writer reports successful writes even if the shell redirect fails, so check disk contents directly.
 
 ```bash
 inspect_backup_writer() {
@@ -142,7 +177,7 @@ Require the original PV, the marker **absent** and advancing timestamps. Record 
 
 ## 6. Restore the safety backup to the same PVC
 
-1. Recheck the safety ID and its recorded UTC cutoff in QNAP. Keep the writer stopped and the source paused. Remove the audit resource. In `restore.yaml`, set `restoreAsOf` to the verified safety cutoff, keep `previous: 0`, use a **new** trigger `rollback-in-place-1d663750` and unpause the destination. Review and sync. Never select an unverified latest backup.
+1. Recheck `8b815f60` in the original repository. Keep the writer stopped and both sources paused. Remove the audit resource. In `restore.yaml`, switch `restic.repository` back to **`restic-backup-test-data`**, set `restoreAsOf` to `2026-12-14T22:10:35Z`, keep `previous: 0`, use a **new** trigger `rollback-in-place-1d663750` and unpause the destination. Review and sync. Never select an unverified latest backup.
 2. Require the new trigger in `status.lastManualSync`, a successful mover and logs naming the **safety ID**. Wait for its pod to exit. If recovery fails, keep writes stopped and retain the LVMS snapshot and repository for recovery.
 3. Pause the destination, rename the audit Job to `backup-test-in-place-returned` and restore its resource reference in a separate sync. Compare all three log lines with the saved pre-test audit. Require an exact match before restarting.
 
@@ -153,6 +188,6 @@ oc_backup_test logs job/backup-test-in-place-returned
 ```
 
 4. Remove the writer replica override and sync `backup-test`. Repeat the two writer checks. Require the marker **present**, the rehearsal-only line absent and new appends on the original PV.
-5. Remove the paused in-place destination, audit resource and source pause patch from the VolSync root. Check the next hourly backup succeeds. Keep the LVMS snapshot until recovery is confirmed. Its class deletes the underlying snapshot when the snapshot object is deleted. Retire it deliberately.
+5. Remove the paused in-place destination, audit resource, `replacement.yaml` and both checkpoint and pause patches from the VolSync root. Check the next hourly backup succeeds. Keep the replacement repository, first restored PVC and LVMS snapshot until recovery is confirmed. The LVMS class deletes the underlying snapshot when the snapshot object is deleted. Retire it deliberately.
 
 For a live service, also drain traffic and stop workers and scheduled writers. Check database recovery requirements and consistency across claims. Keep external writes blocked until validation and a decision to retain the restored state. Rollback overwrites changes accepted during the test.
