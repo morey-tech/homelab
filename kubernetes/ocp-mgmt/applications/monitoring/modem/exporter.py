@@ -256,8 +256,11 @@ def next_backoff(previous, minimum=TICK):
 
 
 class Collector:
-    def __init__(self, modem):
+    def __init__(self, modem, *, poll_downstream_ofdm=True):
         self.modem = modem
+        self.sources = SOURCES.copy()
+        if not poll_downstream_ofdm:
+            self.sources.pop('ofdm')
         self.log = events.EventLog()
         self.lock = threading.Lock()
         self.pages = {}
@@ -309,7 +312,7 @@ class Collector:
         failures = []
         backoff = 0
         system = None
-        for source, (path, interval) in SOURCES.items():
+        for source, (path, interval) in self.sources.items():
             if start < self.next_due.get(source, 0):
                 continue
             pages.pop(source, None)
@@ -356,7 +359,7 @@ class Collector:
                 self.errors += 1
             self.last_finished = time.monotonic()
             self.duration = self.last_finished - start
-            if len(self.fresh_pages()) == len(SOURCES):
+            if len(self.fresh_pages()) == len(self.sources):
                 self.last_success = time.time()
         return start + TICK
 
@@ -370,14 +373,16 @@ class Collector:
         with self.lock:
             pages = self.fresh_pages()
             health = Metrics()
-            health.add('collection_success', 'All sources succeeded and are fresh.', int(len(pages) == len(SOURCES)))
-            health.add('last_success_timestamp_seconds', 'Last poll with all sources fresh or zero.', self.last_success)
+            health.add('collection_success', 'All enabled sources succeeded and are fresh.',
+                       int(len(pages) == len(self.sources)))
+            health.add('last_success_timestamp_seconds', 'Last poll with all enabled sources fresh or zero.',
+                       self.last_success)
             health.add('collection_duration_seconds', 'Duration of the last completed poll.', self.duration)
             health.add('collection_errors_total', 'Polls with one or more failed sources.', self.errors)
             health.add('poll_backoff_seconds', 'Modem-wide retry interval after a failure, or zero.', self.backoff)
             for reason, count in self.error_counts.items():
                 health.add('request_errors_total', 'Failed modem reads by reason.', count, reason=reason)
-            for source in SOURCES:
+            for source in self.sources:
                 health.add('source_success', 'Latest source poll succeeded and is fresh.',
                            int(source in pages), source=source)
                 health.add('source_last_success_timestamp_seconds', 'Last valid source poll in Unix seconds or zero.',
@@ -411,8 +416,14 @@ def handler(collector):
     return Handler
 
 
+def configured_collector():
+    modem = Modem(os.environ.get('MODEM_URL', 'http://192.168.100.1'))
+    poll_downstream_ofdm = os.environ.get('POLL_DOWNSTREAM_OFDM', 'true').lower() == 'true'
+    return Collector(modem, poll_downstream_ofdm=poll_downstream_ofdm)
+
+
 def main():
-    collector = Collector(Modem(os.environ.get('MODEM_URL', 'http://192.168.100.1')))
+    collector = configured_collector()
 
     def poll_forever():
         while True:

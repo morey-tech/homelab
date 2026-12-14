@@ -6,7 +6,7 @@ The [Internet Quality dashboard](https://grafana.apps.ocp-mgmt.rh-lab.morey.tech
 
 The [exporter](exporter.py) checks which pages are due every minute. It makes one unauthenticated HTTP GET at a time, waiting 1.5 seconds after each response before starting the next request. It uses the Python standard library, a five-second timeout per request and a 256 KiB response limit. It disables proxies and redirects. The modem needs no username, password, cookie or admin account.
 
-The [polling schedule](polling.py) is shared with the dashboard generator. A healthy hour uses 433 requests. Alloy can scrape the same cached reading several times. Use `hitron_source_last_success_timestamp_seconds` to tell when each page was actually read.
+The [polling schedule](polling.py) is shared with the dashboard generator. A healthy hour uses 433 requests with all 11 sources enabled. Alloy can scrape the same cached reading several times. Use `hitron_source_last_success_timestamp_seconds` to tell when each page was actually read.
 
 | Sources | Normal interval | Maximum reading age |
 |---|---:|---:|
@@ -14,6 +14,14 @@ The [polling schedule](polling.py) is shared with the dashboard generator. A hea
 | Downstream, upstream, OFDM and OFDMA channels | 2 minutes | 210 seconds |
 | Spectrum | 5 minutes | 390 seconds |
 | Model, hardware and firmware | 1 hour | 3,690 seconds |
+
+### Temporary downstream OFDM test
+
+Twice, the modem returned invalid JSON from `dsofdminfo.asp` just before its web server began refusing connections. To investigate [issue #233](https://github.com/morey-tech/homelab/issues/233#issuecomment-7705255128), the [Deployment](../modem-exporter.yaml) sets `POLL_DOWNSTREAM_OFDM` to `"false"`. This skips only that page, leaving 10 sources and 403 requests per healthy hour. Upstream OFDMA and the standard downstream and upstream channels still update every two minutes.
+
+For 24–48 hours after Argo CD rolls out the change, compare system page freshness and request failures with the public connectivity probes. Expect 10 `hitron_source_success` series including `ofdma`, with no `ofdm` series or new downstream OFDM readings. Historical data remains visible in Grafana. To resume polling after review, set the flag to `"true"` or remove it through GitOps.
+
+### Modem pages and metrics
 
 Alloy independently scrapes the cached result from `modem-exporter.monitoring.svc:9780/metrics` every minute and forwards samples to infrastructure Prometheus. Refreshing Grafana never contacts the modem. The [Deployment and NetworkPolicy](../modem-exporter.yaml) allow only Alloy ingress to port 9780 and modem egress to `192.168.100.1:80`. The exporter runs as one restricted pod with a read-only root filesystem and no service account token.
 
@@ -35,7 +43,7 @@ The real-time monitor's Start button schedules browser reads. The same data is a
 
 ## Troubleshooting an outage
 
-`up{job="modem"}` tracks Alloy's scrape of the exporter. `hitron_collection_success` is 1 when all 11 sources have fresh readings. A modem management failure can occur while Internet access continues. Compare the public probes with the local gateway before classifying an interruption.
+`up{job="modem"}` tracks Alloy's scrape of the exporter. `hitron_collection_success` is 1 when all enabled sources have fresh readings. A modem management failure can occur while Internet access continues. Compare the public probes with the local gateway before classifying an interruption.
 
 - A connection refusal, timeout, transport failure, HTTP 429 or HTTP 503 ends the poll immediately. Only readings obtained during that poll survive. The exporter retries after 1, 2, 4, 8 and then 15 minutes until it can complete a sweep. The first request checks the system page. Recovery refreshes all pages.
 - A malformed response or another HTTP error drops that page and backs off retries for it independently. Other pages keep their schedules. Spectrum and model reads need system data from the same poll.

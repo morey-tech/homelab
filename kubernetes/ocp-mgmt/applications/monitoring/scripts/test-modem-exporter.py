@@ -136,6 +136,30 @@ class Polls(unittest.TestCase):
         self.assertIn('firmware="updated"', self.poll())
         self.assertEqual(sum(p == 'system_model.asp' for _, p in reads), 2)
 
+    def test_downstream_ofdm_isolation_and_recovery(self):
+        self.collector = exporter.Collector(self.modem, poll_downstream_ofdm=False)
+        for minute in range(60):
+            text = self.poll()
+            self.assertIn('hitron_collection_success 1', text)
+            self.assertEqual(self.collector.last_success, self.clock.time())
+            self.assertNotIn('source="ofdm"', text)
+            self.assertNotIn('hitron_ofdm_', text)
+            self.assertIn('hitron_source_success{source="ofdma"} 1', text)
+            self.assertIn('hitron_ofdma_operating{index="0"} 1', text)
+            self.assertIn('hitron_downstream_power_dbmv', text)
+            self.assertIn('hitron_spectrum_mer_db', text)
+        reads = [c.args[0] for c in self.modem.read.call_args_list]
+        self.assertEqual(len(reads), 403)
+        self.assertEqual(reads.count('usofdminfo.asp'), 30)
+        self.assertNotIn('dsofdminfo.asp', reads)
+        self.modem.read.side_effect = ConnectionRefusedError()
+        self.assertIn('hitron_poll_backoff_seconds 60', self.poll())
+        self.modem.read.reset_mock()
+        self.modem.read.side_effect = self.data.__getitem__
+        self.assertIn('hitron_collection_success 1', self.poll())
+        self.assertCountEqual([c.args[0] for c in self.modem.read.call_args_list],
+                              self.data.keys() - {'dsofdminfo.asp'})
+
     def test_refusal_stops_poll_and_retries_with_bounded_backoff(self):
         self.poll()
         self.modem.read.reset_mock()
@@ -365,6 +389,11 @@ class Transport(unittest.TestCase):
         docs = list(yaml.safe_load_all(rendered))
         dep = next(x for x in docs if x['kind'] == 'Deployment' and x['metadata']['name'] == 'modem-exporter')
         pod = dep['spec']['template']['spec']
+        env = {item['name']: item['value'] for item in pod['containers'][0]['env']}
+        with patch.dict('os.environ', env, clear=True):
+            self.assertEqual(set(exporter.configured_collector().sources), exporter.SOURCES.keys() - {'ofdm'})
+        with patch.dict('os.environ', {}, clear=True):
+            self.assertEqual(exporter.configured_collector().sources, exporter.SOURCES)
         self.assertFalse(pod['automountServiceAccountToken'])
         self.assertTrue(pod['containers'][0]['securityContext']['readOnlyRootFilesystem'])
         self.assertFalse(any('secret' in v for v in pod['volumes']))

@@ -75,6 +75,9 @@ spec:
         env:
         - name: MODEM_URL
           value: http://192.168.100.1
+        # Isolate dsofdminfo.asp during the management interface test in #233.
+        - name: POLL_DOWNSTREAM_OFDM
+          value: "false"
         - name: PYTHONUNBUFFERED
           value: '1'
         volumeMounts:
