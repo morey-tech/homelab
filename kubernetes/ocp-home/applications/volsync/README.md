@@ -2,7 +2,7 @@
 
 The `volsync` Argo CD Application installs the controller and all scheduled backups on its first sync. VolSync runs an initial backup when it sees a new source, then follows the schedule.
 
-The [one-time restore test](restores/verify-1d663750/kustomization.yaml) is in its verification phase. VolSync restored snapshot `1d663750` to `backup-test-data-restored`. The destination is now paused in Git and a separate Job checks the contents and metadata of 344 files against an independent restore from QNAP. The writer keeps its original PVC. See the [recovery procedure](restores/README.md) for other restores.
+The [first restore](restores/verify-1d663750/kustomization.yaml) verified all 344 files from snapshot `1d663750` on `backup-test-data-restored`. The [in-place rehearsal](restores/rehearsal/README.md) uses the original `backup-test-data` claim throughout. The first sync stops the writer and pauses its hourly VolSync backups. The overwrite and rollback require separate GitOps changes. See the [recovery procedure](restores/README.md) for other restores.
 
 | Source PVC | Schedule | QNAP directory under `/storage-mass/ocp-home/restic` | Secret |
 |---|---|---|---|
@@ -70,7 +70,7 @@ oc_home -n backup-test get replicationdestination backup-test-data-restored -o y
 oc_home -n backup-test logs job/verify-mounted-restore-1d663750
 ```
 
-After verification, remove `restores/verify-1d663750` from the root Kustomization through GitOps. The restored PVC is protected from Argo CD pruning and will remain until deliberately retired. Use a fresh claim for any subsequent restore.
+The Job above verified the separate claim. Use the [in-place checks](restores/rehearsal/README.md) to verify the original claim and its rollback. Keep the first restored PVC and the safety snapshot until the original data and the next hourly backup have been verified.
 
 Confirm the ExternalSecret is Ready, the NFS claim is Bound and `status.lastSyncTime` advances with `status.nextSyncTime` scheduled. Check worker logs and temporary snapshot/PVC cleanup. A 1 GiB cache PVC can persist between runs. Check the QNAP repository and [test both recovery points](restores/README.md) before relying on the backup.
 

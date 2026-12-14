@@ -5,3 +5,8 @@ resources:
   - namespace.yaml
   - pvc.yaml
   - deployment.yaml
+
+# In-place rehearsal. Keep the writer stopped until the restored claim is verified.
+replicas:
+  - name: backup-test
+    count: 0

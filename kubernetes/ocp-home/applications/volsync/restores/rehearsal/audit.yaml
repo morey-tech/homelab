@@ -1,0 +1,62 @@
+# Run once per phase with a new Job name, after the writer and movers have exited.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: backup-test-in-place-before
+  namespace: backup-test
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 180
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: audit
+          image: docker.io/library/busybox@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          workingDir: /data
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              # The writer only creates daily text files. Check for unexpected data before deletion.
+              for entry in * .[!.]* ..?*; do
+                if [ -L "$entry" ]; then exit 1; fi
+                if [ ! -e "$entry" ]; then continue; fi
+                case "$entry" in
+                  test-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].txt) test -f "$entry" ;;
+                  *) echo "Unexpected entry on backup-test-data: $entry" >&2; exit 1 ;;
+                esac
+              done
+              set -- test-*.txt
+              test -s "$1"
+              checksums=$(sha256sum "$@")
+              attributes=$(stat -c '%n %u %g %a %s' "$@")
+              data=$(printf '%s\n' "$checksums" | sha256sum)
+              meta=$(printf '%s\n' "$attributes" | sha256sum)
+              printf 'files=%s\ncontent=%s\nmetadata=%s\n' "$#" "${data%% *}" "${meta%% *}"
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 250m
+              memory: 64Mi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+              readOnly: true
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: backup-test-data

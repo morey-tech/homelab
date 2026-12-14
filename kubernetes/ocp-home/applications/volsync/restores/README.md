@@ -1,6 +1,6 @@
 # Restore backup-test data
 
-The [VolSync Application](../kustomization.yaml) runs scheduled backups independently of recovery. These manifests are opt-in because creating a ReplicationDestination with a new manual trigger starts a restore.
+For the current test, follow the [in-place restore and rollback rehearsal](rehearsal/README.md). It stops the writer and overwrites the original claim only after verified safety backups. The separate-claim procedure below keeps the original available during recovery. Its example target already holds the first restore.
 
 Always use the original repository at `qnap-01.rh-lab.morey.tech:/storage-mass/ocp-home/restic/backup-test/backup-test-data`. The replacement PVC gets a new PV name. Keep the original repository path and password through the cutover.
 

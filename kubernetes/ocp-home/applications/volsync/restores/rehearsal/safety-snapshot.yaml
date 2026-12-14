@@ -1,0 +1,12 @@
+apiVersion: snapshot.storage.k8s.io/v1
+kind: VolumeSnapshot
+metadata:
+  name: backup-test-before-in-place-1d663750
+  namespace: backup-test
+  annotations:
+    # The LVMS snapshot class deletes the underlying snapshot on deletion.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  volumeSnapshotClassName: lvms-lvm-nvme1n1-vg
+  source:
+    persistentVolumeClaimName: backup-test-data

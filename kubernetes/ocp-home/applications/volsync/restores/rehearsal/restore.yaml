@@ -1,0 +1,31 @@
+# Destructive when unpaused. Check the offline writer, paused source and both safety copies first.
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationDestination
+metadata:
+  name: backup-test-in-place
+  namespace: backup-test
+spec:
+  paused: true
+  trigger:
+    manual: in-place-1d663750
+  restic:
+    repository: restic-backup-test-data
+    destinationPVC: backup-test-data
+    copyMethod: Direct
+    enableFileDeletion: true
+    restoreAsOf: "2026-12-14T21:29:45Z"
+    previous: 0
+    storageClassName: lvms-lvm-nvme1n1-vg
+    cacheStorageClassName: lvms-lvm-nvme1n1-vg
+    cacheCapacity: 1Gi
+    cacheAccessModes:
+      - ReadWriteOnce
+    cleanupCachePVC: true
+    moverSecurityContext:
+      runAsUser: 0
+      runAsGroup: 0
+    moverVolumes:
+      - mountPath: repositories
+        volumeSource:
+          persistentVolumeClaim:
+            claimName: restic-repositories

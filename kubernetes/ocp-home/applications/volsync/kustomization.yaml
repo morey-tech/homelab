@@ -6,3 +6,7 @@ resources:
   - controller
   - backups/backup-test
   - restores/verify-1d663750
+
+# Quiesce only. The workload Application stops the writer independently.
+patches:
+  - path: restores/rehearsal/pause.yaml

@@ -1,0 +1,14 @@
+# Replace the pause patch for one backup after the writer and any mover have exited.
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationSource
+metadata:
+  name: backup-test-data
+  namespace: backup-test
+spec:
+  paused: false
+  trigger:
+    schedule: null
+    manual: before-in-place-1d663750
+  restic:
+    # Do not expire the recovery point during the safety backup.
+    retain: null
