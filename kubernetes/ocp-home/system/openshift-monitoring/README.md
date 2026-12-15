@@ -4,7 +4,7 @@ The `openshift-monitoring-system` Application manages VolSync notification routi
 
 ## VolSync notifications
 
-The [Alertmanager ExternalSecret](alertmanager-external-secret.yaml) uses the same Bitwarden Login password reference as [OCP Management](../../../ocp-mgmt/system/openshift-monitoring/alertmanager-external-secret.yaml). External Secrets refreshes the Discord webhook hourly. Keep the URL out of Git, terminal output and test fixtures.
+OCP Home and [OCP Management](../../../ocp-mgmt/system/openshift-monitoring/alertmanager-external-secret.yaml) use separate Bitwarden accounts. The [OCP Home ExternalSecret](alertmanager-external-secret.yaml) reads the Discord webhook from the standard password field of its own Login every hour. When rotating the shared webhook, update both Logins. Keep the URL out of Git, terminal output and test fixtures.
 
 Only `VolSyncJobFailed`, `VolSyncJobStuck`, `VolSyncBackupOutOfSync` and `VolSyncMetricsUnavailable` use the Discord receiver. Firing and resolved messages carry the `[ocp-home]` prefix. The initial group wait is 30 seconds, the group interval is five minutes and the repeat interval is 12 hours. Watchdog, other critical alerts and the default receiver retain their previous behavior. See the [mover alert runbook](../../applications/volsync/README.md#mover-alerts).
 
