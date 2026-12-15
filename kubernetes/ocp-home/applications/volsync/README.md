@@ -175,11 +175,15 @@ oc_home -n ccpt get replicationsource ccpt-db \
 
 ## Velero cutover
 
-Keep both Velero schedules and the hourly production labels until the initial copy, scheduled backups and application-level restore checks pass. The inspected Velero backup used local CSI snapshots without moving the volume data to QNAP.
+The [hourly](../../system/velero/schedule-hourly.yaml) and [daily](../../system/velero/schedule-daily.yaml) Velero schedules set `spec.paused: true`. After GitOps sync, Velero stops creating scheduled backups. Existing backups keep their original seven-day TTL and remain available for restore until expiration. The hourly selector also covered the independent Wingspan restore-test claim, which is outside the VolSync inventory.
+
+At cutover review on 2026-12-15, all 15 VolSync sources reported successful backups. The documented restore rehearsal used test data. Use the [recovery checks](#coverage-and-retention) to validate production data. The daily label for the raw-block `rhsca/rhel9` disk existed only in the VM's DataVolume template. The live VM, DataVolume and PVC lacked the selector label, and the latest daily backup reported no CSI snapshots.
+
+At review, automatic sync was disabled for `velero-system` and its Deployment had existing drift. After pushing, select just the two `Schedule` resources for sync in Argo CD. Verify that both report `PAUSED=true` and that their last backup timestamps stay fixed across the next scheduled times.
 
 ```bash
-oc_home -n velero-system get schedules.velero.io
-oc_home get pvc -A -l backup.velero.io/schedule=hourly
+oc_home -n velero-system get schedules.velero.io -o custom-columns='NAME:.metadata.name,PAUSED:.spec.paused,LAST:.status.lastBackup'
+oc_home -n velero-system get backups.velero.io
 ```
 
-After recovery is verified, remove the hourly labels in a separate reviewed change from [CCPT](../ccpt/pvc.yaml), [Home Assistant](../home-assistant/deployment.yaml), [Immich's inherited metadata](../immich/postgresql-cluster.yaml) and [Wingspan](../wingspan-scoring/pvc.yaml). Recheck the live labels, especially those managed by CloudNativePG. Preserve existing Velero history, the independent restore-test namespace and the VM's daily configuration.
+To resume a schedule, set its `spec.paused` to `false` through GitOps. Check its label selector against the live resources, then verify the next backup includes the intended volumes.

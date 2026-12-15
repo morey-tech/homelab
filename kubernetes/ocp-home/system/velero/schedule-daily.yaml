@@ -8,6 +8,7 @@ metadata:
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true,Delete=false,Prune=false
     argocd.argoproj.io/sync-wave: "20"
 spec:
+  paused: true
   schedule: "0 2 * * *"
   template:
     ttl: 168h0m0s

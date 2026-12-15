@@ -45,7 +45,7 @@ oc login -u admin --server=https://api.ocp-home.rh-lab.morey.tech:6443
 - **OpenShift Virtualization (CNV)** - VM workloads
 - **OpenShift NFD** - Node Feature Discovery (GPU detection)
 - **OpenShift Data Foundation** - Ceph storage (RBD, CephFS)
-- **Velero** - Existing CSI snapshots retained during the [VolSync migration](applications/volsync/README.md#velero-cutover)
+- **Velero** - Both schedules are paused. Velero can restore unexpired backups. See the [cutover and rollback procedure](applications/volsync/README.md#velero-cutover).
 
 **Storage Classes**:
 - `lvms-lvm-nvme1n1-vg` - Local filesystem storage and matching CSI snapshot class for VolSync
@@ -128,7 +128,7 @@ metadata:
 - **[VolSync setup and operations](applications/volsync/README.md)** covers the 15 selected LVMS filesystem claims. One Argo CD Application combines the public and private inventories. Hourly non-root movers copy CSI snapshots to separate encrypted Restic repositories on QNAP.
 - **[Mover alerts](applications/volsync/README.md#mover-alerts)** flag failed or stuck backup and restore Jobs. [Alertmanager](system/openshift-monitoring/README.md#volsync-notifications) sends VolSync warnings and resolutions to Discord.
 - **[Recover a PVC](applications/volsync/restores/README.md)** covers offline verification, a separate restore claim, in-place recovery and rollback. Recover the original repository path and Bitwarden Login even if a replacement claim has a different name.
-- **Velero** still protects selected Kubernetes resources and local snapshots during the [cutover](applications/volsync/README.md#velero-cutover). The inspected backup kept LVMS volume data on the node. Preserve the separate VM backup and Velero history.
+- The raw-block `rhsca/rhel9` disk is outside VolSync coverage. The [Velero daily schedule](applications/volsync/README.md#velero-cutover) is paused, and its last run recorded no CSI snapshots.
 - **NAS data** such as Immich photos, documents and shared media needs independent protection outside this PVC inventory.
 
 ## Managing Applications
