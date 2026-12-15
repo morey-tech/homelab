@@ -6,6 +6,6 @@ spec:
   name: rhcl-operator
   channel: stable-1.4
   startingCSV: rhcl-operator.v1.4.4
-  installPlanApproval: Manual
+  installPlanApproval: Automatic
   source: redhat-operators
   sourceNamespace: openshift-marketplace
