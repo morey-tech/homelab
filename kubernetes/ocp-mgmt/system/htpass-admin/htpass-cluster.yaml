@@ -10,3 +10,8 @@ spec:
       mappingMethod: claim
       name: htpasswd
       type: HTPasswd
+  templates:
+    login:
+      name: login-template
+    providerSelection:
+      name: providers-template

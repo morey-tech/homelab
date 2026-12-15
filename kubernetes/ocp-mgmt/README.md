@@ -76,10 +76,16 @@ oc get route cluster-argocd-server -n openshift-gitops
 
 Core bootstrap Applications: `openshift-gitops-config`, `external-secrets-system`, and `htpass-admin-system`. The certificate migration adds `cert-manager-operator-system`, `cert-manager-system`, `openshift-ingress-system`, and `openshift-apiserver-system`. Discord alerting adds `openshift-monitoring-system`, NFS provisioning adds `csi-driver-nfs-system`, and Dev Spaces adds `openshift-operators-system` and `openshift-devspaces-system`; Tailscale egress adds `tailscale-system`. Sign in to Argo CD through OpenShift OAuth as `admin`.
 
-The script retains `kubeadmin`. After confirming `admin` login and cluster-admin access, remove the installer account manually:
+The bootstrap retains `kubeadmin`. After GitOps deploys the [branded login pages](system/htpass-admin/README.md#console-sign-in), verify a fresh `htpasswd` sign-in as `admin` in a private browser window. To retire the installer account, use the verified management CLI session from the checks above. This permanently removes the installer login and leaves `htpasswd` as the sole provider.
 
 ```bash
-oc delete secret kubeadmin -n kube-system
+(
+  set -eu
+  test "$(oc whoami --show-server)" = "https://api.ocp-mgmt.rh-lab.morey.tech:6443"
+  test "$(oc whoami)" = "admin"
+  oc auth can-i '*' '*' --all-namespaces --quiet
+  oc delete secret kubeadmin -n kube-system
+)
 ```
 
 ### Manual Authentication Recovery

@@ -4,3 +4,19 @@ resources:
   - cluster-admins.yaml
   - htpass-cluster.yaml
   - console-banner.yaml
+
+secretGenerator:
+  - name: login-template
+    namespace: openshift-config
+    files:
+      - login.html
+  - name: providers-template
+    namespace: openshift-config
+    files:
+      - providers.html
+
+generatorOptions:
+  # OAuth references these Secrets by name and watches their contents.
+  disableNameSuffixHash: true
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
