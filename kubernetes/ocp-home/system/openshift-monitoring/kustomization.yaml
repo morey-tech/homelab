@@ -3,3 +3,4 @@ kind: Kustomization
 namespace: openshift-monitoring
 resources:
   - grafana-metrics.yaml
+  - alertmanager-external-secret.yaml

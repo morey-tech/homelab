@@ -1,6 +1,31 @@
-# Grafana Metrics Access
+# OCP Home monitoring
 
-This component grants the Grafana instance hosted on `ocp-mgmt` read-only access to the existing OCP Home monitoring API. It does not change scrape configuration, platform retention, Alertmanager, or the Thanos Route.
+The `openshift-monitoring-system` Application manages VolSync notification routing and read-only access for Grafana. Platform monitoring retains its existing scrape configuration, retention and Thanos Route.
+
+## VolSync notifications
+
+The [Alertmanager ExternalSecret](alertmanager-external-secret.yaml) uses the same Bitwarden Login password reference as [OCP Management](../../../ocp-mgmt/system/openshift-monitoring/alertmanager-external-secret.yaml). External Secrets refreshes the Discord webhook hourly. Keep the URL out of Git, terminal output and test fixtures.
+
+Only `VolSyncJobFailed`, `VolSyncJobStuck`, `VolSyncBackupOutOfSync` and `VolSyncMetricsUnavailable` use the Discord receiver. Firing and resolved messages carry the `[ocp-home]` prefix. The initial group wait is 30 seconds, the group interval is five minutes and the repeat interval is 12 hours. Watchdog, other critical alerts and the default receiver retain their previous behavior. See the [mover alert runbook](../../applications/volsync/README.md#mover-alerts).
+
+`creationPolicy: Merge` updates the existing platform Secret. The `alertmanager.yaml` key contains the **entire routing configuration**. Preserve unrelated settings when changing it. Removing the ExternalSecret alone leaves that key in place. To disable delivery, first reconcile a reviewed configuration without the VolSync route and receiver, then verify the reload before retiring the ExternalSecret.
+
+Check routing offline with Python 3, PyYAML and `amtool`. The [test](checks/check-routes.py) substitutes a dummy URL and never contacts Discord.
+
+```bash
+python3 kubernetes/ocp-home/system/openshift-monitoring/checks/check-routes.py
+```
+
+After both Applications sync, confirm the ExternalSecret is Ready and inspect the rule group in **Observe → Alerting**. Check `alertmanager_config_last_reload_successful{namespace="openshift-monitoring"} == 1` and `up{namespace="volsync",service="volsync-metrics"} == 1` in **Observe → Metrics**. Verify delivery and resolution on the next incident.
+
+```bash
+oc_home() { oc --kubeconfig=/etc/ocp-home/kubeconfig --context=ocp-home-tailnet "$@"; }
+oc_home -n openshift-gitops get applications.argoproj.io openshift-monitoring-system volsync
+oc_home -n openshift-monitoring get externalsecret alertmanager-main
+oc_home -n volsync get prometheusrule volsync
+```
+
+## Grafana metrics access
 
 The system ApplicationSet discovers this directory and deploys `openshift-monitoring-system` into the existing `openshift-monitoring` namespace. The `grafana-ocp-mgmt` service account has only `get` permission on `prometheuses/api` named `k8s` in that namespace. The token controller populates `grafana-ocp-mgmt-token-v1`; no credential value is committed to Git.
 
