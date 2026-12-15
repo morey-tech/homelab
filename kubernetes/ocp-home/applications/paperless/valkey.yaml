@@ -2,6 +2,9 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: paperless-valkey
+  annotations:
+    # Paperless migrations connect to Valkey during startup.
+    argocd.argoproj.io/sync-wave: "-1"
   labels:
     app.kubernetes.io/name: valkey
     app.kubernetes.io/instance: paperless
@@ -58,6 +61,8 @@ apiVersion: v1
 kind: Service
 metadata:
   name: paperless-valkey
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
   labels:
     app.kubernetes.io/name: valkey
     app.kubernetes.io/instance: paperless
