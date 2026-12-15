@@ -1,0 +1,15 @@
+apiVersion: machineconfiguration.openshift.io/v1
+kind: KubeletConfig
+metadata:
+  name: master-system-reservation
+spec:
+  autoSizingReserved: false
+  machineConfigPoolSelector:
+    matchLabels:
+      pools.operator.machineconfiguration.openshift.io/master: ""
+  kubeletConfig:
+    systemReserved:
+      cpu: 500m
+      # Host system RSS peaked at 1376 MiB in the 14 days ending 2026-12-15.
+      memory: 2Gi
+      ephemeral-storage: 1Gi
