@@ -55,6 +55,8 @@ spec:
           - mountPath: /config
             name: config
           resources:
+            requests:
+              memory: 768Mi
             limits:
               cpu: 1000m
         - image: ghcr.io/coder/code-server:4.107.0
@@ -74,6 +76,8 @@ spec:
             - mountPath: /config
               name: config
           resources:
+            requests:
+              memory: 128Mi
             limits:
               cpu: 1000m
       volumes:

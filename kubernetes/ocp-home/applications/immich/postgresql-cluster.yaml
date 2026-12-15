@@ -10,6 +10,9 @@ spec:
       backup.velero.io/schedule: hourly
   imageName: ghcr.io/tensorchord/cloudnative-vectorchord:16.9-0.4.3
   instances: 1
+  resources:
+    requests:
+      memory: 768Mi
 
   postgresql:
     shared_preload_libraries:

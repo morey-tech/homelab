@@ -43,6 +43,13 @@ helmCharts:
 
     valkey:
       enabled: true
+      controllers:
+        main:
+          containers:
+            main:
+              resources:
+                requests:
+                  memory: 32Mi
 
     server:
       controllers:
@@ -53,6 +60,7 @@ helmCharts:
             main:
               resources:
                 requests:
+                  memory: 2304Mi
                   gpu.intel.com/i915: "1"
                 limits:
                   gpu.intel.com/i915: "1"
@@ -88,6 +96,7 @@ helmCharts:
                     timeoutSeconds: 30
               resources:
                 requests:
+                  memory: 640Mi
                   gpu.intel.com/i915: "1"
                 limits:
                   gpu.intel.com/i915: "1"

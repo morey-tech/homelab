@@ -23,6 +23,9 @@ spec:
         - name: valkey
           image: docker.io/valkey/valkey:9-alpine
           imagePullPolicy: IfNotPresent
+          resources:
+            requests:
+              memory: 32Mi
           # Disable RDB persistence - not needed for cache and avoids permission errors on /data
           args: ["--save", ""]
           ports:
