@@ -41,7 +41,7 @@ oc login -u admin --server=https://api.ocp-home.rh-lab.morey.tech:6443
 - **External-DNS** - Automatic DNS record creation
 - **MetalLB** - Bare-metal load balancer
 - **CloudNative-PG** - PostgreSQL operator
-- **OpenShift Virtualization (CNV)** - VM workloads
+- **OpenShift Virtualization (CNV)** - The [CDI storage profile](system/openshift-cnv/3-storage-profile.yaml) uses CSI cloning for eligible VM disks on the local LVM thin pool.
 - **OpenShift NFD** - Node Feature Discovery (GPU detection)
 - **OpenShift Data Foundation** - Ceph storage (RBD, CephFS)
 - **Velero** - Both schedules are paused. Velero can restore unexpired backups. See the [cutover and rollback procedure](applications/volsync/README.md#velero-cutover).

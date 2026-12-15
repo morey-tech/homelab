@@ -1,0 +1,10 @@
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: StorageProfile
+metadata:
+  name: lvms-lvm-nvme1n1-vg
+  annotations:
+    # OpenShift Virtualization installs the StorageProfile CRD.
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  cloneStrategy: csi-clone
