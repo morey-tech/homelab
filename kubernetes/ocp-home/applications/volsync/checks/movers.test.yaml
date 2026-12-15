@@ -1,0 +1,99 @@
+# Run against the extracted PrometheusRule spec as documented in ../README.md.
+rule_files: [rules.yaml]
+evaluation_interval: 30s
+tests:
+  - name: Backoff between failed attempts, then recovery
+    interval: 1m
+    input_series:
+      - series: 'kube_job_owner{job="kube-state-metrics",namespace="demo",job_name="volsync-src-data",owner_kind="ReplicationSource",owner_name="data",owner_is_controller="true",instance="a"}'
+        values: '1x10'
+      - series: 'kube_job_owner{job="kube-state-metrics",namespace="demo",job_name="volsync-src-data",owner_kind="ReplicationSource",owner_name="data",owner_is_controller="true",instance="b"}'
+        values: '1x10'
+      - series: 'kube_job_status_active{job="kube-state-metrics",namespace="demo",job_name="volsync-src-data"}'
+        values: '1 1 0 0 1 0x5'
+      - series: 'kube_job_status_failed{job="kube-state-metrics",namespace="demo",job_name="volsync-src-data"}'
+        values: '0 1 2 3 3 3x5'
+      - series: 'kube_job_status_succeeded{job="kube-state-metrics",namespace="demo",job_name="volsync-src-data"}'
+        values: '0x4 1x5'
+    alert_rule_test:
+      - alertname: VolSyncJobFailed
+        eval_time: 1m
+        exp_alerts: []
+      - alertname: VolSyncJobFailed
+        eval_time: 2m
+        exp_alerts: &failed
+          - exp_labels: {namespace: demo, job_name: volsync-src-data, owner_kind: ReplicationSource, owner_name: data, severity: warning}
+            exp_annotations:
+              summary: VolSync Job demo/volsync-src-data failed or retried repeatedly
+              description: ReplicationSource data has a failed Job or at least two failed mover pods. Check Job events and mover logs for repository locks, retention errors and permissions.
+              runbook_url: https://github.com/morey-tech/homelab/blob/main/kubernetes/ocp-home/applications/volsync/README.md#mover-alerts
+      - alertname: VolSyncJobFailed
+        eval_time: 7m
+        exp_alerts: *failed
+      - alertname: VolSyncJobFailed
+        eval_time: 8m
+        exp_alerts: []
+
+  - name: Pending restore ages past the threshold, then completes
+    interval: 1m
+    input_series:
+      - series: 'kube_job_owner{job="kube-state-metrics",namespace="demo",job_name="volsync-dst-restore",owner_kind="ReplicationDestination",owner_name="restore",owner_is_controller="true"}'
+        values: '1x36'
+      - series: 'kube_job_status_start_time{job="kube-state-metrics",namespace="demo",job_name="volsync-dst-restore"}'
+        values: '0x36'
+      - series: 'kube_job_status_succeeded{job="kube-state-metrics",namespace="demo",job_name="volsync-dst-restore"}'
+        values: '0x32 1x3'
+      # Identical Job name in a different namespace must not match.
+      - series: 'kube_job_status_failed{job="kube-state-metrics",namespace="other",job_name="volsync-dst-restore"}'
+        values: '5x36'
+    alert_rule_test:
+      - alertname: VolSyncJobFailed
+        eval_time: 32m
+        exp_alerts: []
+      - alertname: VolSyncJobStuck
+        eval_time: 31m30s
+        exp_alerts: []
+      - alertname: VolSyncJobStuck
+        eval_time: 32m
+        exp_alerts:
+          - exp_labels: {namespace: demo, job_name: volsync-dst-restore, owner_kind: ReplicationDestination, owner_name: restore, severity: warning}
+            exp_annotations:
+              summary: VolSync Job demo/volsync-dst-restore has not finished
+              description: ReplicationDestination restore has an unfinished mover Job over 30 minutes old. Check scheduling, snapshot readiness, PVC binding, NFS connectivity and transfer progress.
+              runbook_url: https://github.com/morey-tech/homelab/blob/main/kubernetes/ocp-home/applications/volsync/README.md#mover-alerts
+      - alertname: VolSyncJobStuck
+        eval_time: 33m
+        exp_alerts: []
+
+  - name: Terminal failure takes precedence over age, paused and unrelated Jobs stay quiet
+    interval: 1m
+    input_series:
+      - series: 'kube_job_owner{job="kube-state-metrics",namespace="demo",job_name="volsync-src-data",owner_kind="ReplicationSource",owner_name="data",owner_is_controller="true"}'
+        values: '1x35 stale'
+      - series: 'kube_job_status_start_time{job="kube-state-metrics",namespace="demo",job_name="volsync-src-data"}'
+        values: '0x35 stale'
+      - series: 'kube_job_failed{job="kube-state-metrics",namespace="demo",job_name="volsync-src-data",condition="true"}'
+        values: '0x29 1x5 stale'
+      - series: 'kube_job_owner{job="kube-state-metrics",namespace="demo",job_name="volsync-src-paused",owner_kind="ReplicationSource",owner_name="paused",owner_is_controller="true"}'
+        values: '1x40'
+      - series: 'kube_job_spec_parallelism{job="kube-state-metrics",namespace="demo",job_name="volsync-src-paused"}'
+        values: '0x40'
+      - series: 'kube_job_status_start_time{job="kube-state-metrics",namespace="demo",job_name="volsync-src-paused"}'
+        values: '0x40'
+      - series: 'kube_job_owner{job="kube-state-metrics",namespace="demo",job_name="volsync-src-foreign",owner_kind="CronJob",owner_name="foreign",owner_is_controller="true"}'
+        values: '1x40'
+      - series: 'kube_job_status_failed{job="kube-state-metrics",namespace="demo",job_name="volsync-src-foreign"}'
+        values: '8x40'
+    alert_rule_test:
+      - alertname: VolSyncJobStuck
+        eval_time: 34m
+        exp_alerts: []
+      - alertname: VolSyncJobFailed
+        eval_time: 39m
+        exp_alerts: []
+    promql_expr_test:
+      - expr: volsync_job:failed
+        eval_time: 34m
+        exp_samples:
+          - labels: 'volsync_job:failed{namespace="demo",job_name="volsync-src-data",owner_kind="ReplicationSource",owner_name="data"}'
+            value: 1

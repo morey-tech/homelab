@@ -65,3 +65,54 @@ spec:
           annotations:
             summary: 'VolSync backup {{ $labels.obj_namespace }}/{{ $labels.obj_name }} is overdue'
             description: A scheduled backup has not completed within its interval. Check ReplicationSource status, mover logs, the repository Secret, NFS access and LVMS capacity.
+    - name: volsync-movers
+      interval: 30s
+      rules:
+        # Keep the workload identity across pod retries. Backoff can leave zero active pods.
+        - record: volsync_job:unfinished
+          expr: |
+            max by (namespace, job_name, owner_kind, owner_name) (
+              kube_job_owner{
+                job="kube-state-metrics", job_name=~"volsync-(src|dst)-.+",
+                owner_is_controller="true", owner_kind=~"ReplicationSource|ReplicationDestination"
+              }
+            )
+            unless on (namespace, job_name)
+              kube_job_status_succeeded{job="kube-state-metrics"} > 0
+            unless on (namespace, job_name)
+              kube_job_spec_parallelism{job="kube-state-metrics"} == 0
+        - record: volsync_job:age_seconds
+          expr: |
+            volsync_job:unfinished
+            * on (namespace, job_name) group_left()
+              (time() - max by (namespace, job_name) (
+                kube_job_status_start_time{job="kube-state-metrics", job_name=~"volsync-(src|dst)-.+"}
+              ))
+        # The controller can replace a Job before its terminal condition is scraped.
+        - record: volsync_job:failed
+          expr: |
+            volsync_job:unfinished
+            and on (namespace, job_name) (
+              kube_job_failed{job="kube-state-metrics", condition="true"} == 1
+              or kube_job_status_failed{job="kube-state-metrics"} >= 2
+            )
+        - alert: VolSyncJobFailed
+          expr: volsync_job:failed == 1
+          keep_firing_for: 3m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'VolSync Job {{ $labels.namespace }}/{{ $labels.job_name }} failed or retried repeatedly'
+            description: '{{ $labels.owner_kind }} {{ $labels.owner_name }} has a failed Job or at least two failed mover pods. Check Job events and mover logs for repository locks, retention errors and permissions.'
+            runbook_url: https://github.com/morey-tech/homelab/blob/main/kubernetes/ocp-home/applications/volsync/README.md#mover-alerts
+        - alert: VolSyncJobStuck
+          expr: |
+            (volsync_job:age_seconds >= 1800)
+            unless on (namespace, job_name) volsync_job:failed
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'VolSync Job {{ $labels.namespace }}/{{ $labels.job_name }} has not finished'
+            description: '{{ $labels.owner_kind }} {{ $labels.owner_name }} has an unfinished mover Job over 30 minutes old. Check scheduling, snapshot readiness, PVC binding, NFS connectivity and transfer progress.'
+            runbook_url: https://github.com/morey-tech/homelab/blob/main/kubernetes/ocp-home/applications/volsync/README.md#mover-alerts

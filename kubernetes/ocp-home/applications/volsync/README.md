@@ -105,7 +105,45 @@ oc_home -n ccpt get jobs,pods,pvc,volumesnapshots
 2. Look for `Successful`, a recent `lastSyncTime` and the next scheduled time. Inspect logs for the snapshot ID, skipped files, empty input and retention errors. During a failure, check pod events and `oc_home -n ccpt logs job/volsync-src-ccpt-db --all-pods` before cleanup. Check that temporary snapshot claims disappear after success. The cache can remain.
 3. Verify the repository with Restic and restore a sample to an isolated destination. Test an older point too. Record the snapshot IDs, hashes, ownership and database checks for each recovery drill.
 
-[Monitoring](controller/monitoring.yaml) scrapes the controller over authenticated TLS every 30 seconds. In OpenShift Observe, check `up{namespace="volsync",service="volsync-metrics"} == 1`. `VolSyncMetricsUnavailable` warns after 10 minutes of missing or failed scrapes. `VolSyncBackupOutOfSync` warns after the overdue signal stays active for 15 minutes. Verify alert delivery separately. A deleted source can disappear from metrics entirely.
+## Mover alerts
+
+Platform Prometheus evaluates the [VolSync rules](controller/monitoring.yaml) in the monitored `volsync` namespace. The controller exposes backup health over authenticated TLS. The Job rules use kube-state-metrics across workload namespaces and match Jobs controlled by a ReplicationSource or ReplicationDestination. The mover rules evaluate every 30 seconds. [OCP Home Alertmanager](../../system/openshift-monitoring/README.md#volsync-notifications) routes these four warnings and their resolutions to Discord.
+
+| Alert | When it fires | First check |
+|---|---|---|
+| `VolSyncJobFailed` | The Job has a true Failed condition or at least two failed pods before success. Stays firing for three minutes after the signal clears to bridge retries. | Inspect the failed pods, especially the end of the log after the snapshot was saved. |
+| `VolSyncJobStuck` | An unfinished Job is at least 30 minutes old for two minutes. The failure signal takes precedence. | Check progress, scheduling, PVC events, snapshot readiness and NFS access. A large initial backup can still be making progress. |
+| `VolSyncBackupOutOfSync` | The controller reports a Restic source overdue for 15 minutes. | Check the source's last success and next scheduled time, even if no Job exists. |
+| `VolSyncMetricsUnavailable` | The controller scrape is down or missing for 10 minutes. | Check the controller, metrics Service, ServiceMonitor, TLS and monitoring permissions. |
+
+In OpenShift **Observe → Metrics**, query `volsync_job:age_seconds / 60` for elapsed minutes or `volsync_job:failed` for the current failure signal. `volsync_job:unfinished` includes pending movers and gaps between retries with zero active pods. It excludes Jobs with a successful pod or parallelism set to zero. These series disappear after cleanup. Short-lived Jobs may finish between scrapes. Compare live sources against both Git inventories to detect missing sources.
+
+Use the alert's `namespace`, `job_name`, `owner_kind` and `owner_name` to find the affected mover. For example, while a CCPT backup is running, use the helper from [Setup](#setup).
+
+```bash
+oc_home -n ccpt describe job volsync-src-ccpt-db
+oc_home -n ccpt get pods -l job-name=volsync-src-ccpt-db -o wide
+oc_home -n ccpt logs job/volsync-src-ccpt-db --all-pods --prefix --tail=40
+oc_home -n ccpt get pvc,volumesnapshots
+oc_home -n ccpt get replicationsource ccpt-db -o jsonpath='{.status.latestMoverStatus.logs}{"\n"}'
+```
+
+If the Job has gone, check the source or destination status. A lock error during `forget` can follow a successful snapshot. Follow the [lock procedure](#repository-locks) before changing the Job or its source.
+
+Run the [synthetic tests](checks/movers.test.yaml) from the public repository root with `promtool` and `yq`. They cover backoff, terminal failure, a stalled restore, duplicate scrapes, pause, successful recovery and unrelated Jobs.
+
+```bash
+(
+  set -eu
+  app=kubernetes/ocp-home/applications/volsync
+  work=$(mktemp -d)
+  trap 'rm -rf -- "$work"' EXIT
+  yq 'select(.kind == "PrometheusRule") | .spec' "$app/controller/monitoring.yaml" > "$work/rules.yaml"
+  cp "$app/checks/movers.test.yaml" "$work/"
+  promtool check rules "$work/rules.yaml"
+  promtool test rules "$work/movers.test.yaml"
+)
+```
 
 ## Troubleshooting
 
