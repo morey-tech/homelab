@@ -28,7 +28,6 @@ oc login -u admin --server=https://api.ocp-home.rh-lab.morey.tech:6443
 | Paperless | paperless | [paperless.apps.ocp-home](https://paperless.apps.ocp-home.rh-lab.morey.tech) | Document management | Valkey (Redis), k8s-at-home |
 | CCPT | ccpt | [ccpt.apps.ocp-home](https://ccpt.apps.ocp-home.rh-lab.morey.tech) | Custom application | - |
 | Wingspan Scoring | wingspan-scoring | [wingspan-scoring.apps.ocp-home](https://wingspan-scoring.apps.ocp-home.rh-lab.morey.tech) | Custom application | - |
-| RHSCA | rhsca | - | Custom application | - |
 | VolSync | volsync | - | Hourly LVMS application backups to QNAP NFS | [Schedules and storage](applications/volsync/README.md), [recovery](applications/volsync/restores/README.md) |
 
 ## Infrastructure Components
@@ -128,7 +127,7 @@ metadata:
 - **[VolSync setup and operations](applications/volsync/README.md)** covers the 15 selected LVMS filesystem claims. One Argo CD Application combines the public and private inventories. Hourly non-root movers copy CSI snapshots to separate encrypted Restic repositories on QNAP.
 - **[Mover alerts](applications/volsync/README.md#mover-alerts)** flag failed or stuck backup and restore Jobs. [Alertmanager](system/openshift-monitoring/README.md#volsync-notifications) sends VolSync warnings and resolutions to Discord.
 - **[Recover a PVC](applications/volsync/restores/README.md)** covers offline verification, a separate restore claim, in-place recovery and rollback. Recover the original repository path and Bitwarden Login even if a replacement claim has a different name.
-- The raw-block `rhsca/rhel9` disk is outside VolSync coverage. The [Velero daily schedule](applications/volsync/README.md#velero-cutover) is paused, and its last run recorded no CSI snapshots.
+- The [Velero schedules](applications/volsync/README.md#velero-cutover) are paused. Unexpired backups remain available for restore.
 - **NAS data** such as Immich photos, documents and shared media needs independent protection outside this PVC inventory.
 
 ## Managing Applications

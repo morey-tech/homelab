@@ -68,7 +68,7 @@ The initial inventory selects 15 filesystem claims with 151 GiB provisioned. Mea
 - New sources can all start immediately. Each mover requests `250m` CPU and `256Mi` memory, with limits of one CPU and `2Gi`. Jobs may queue on the single node. Check LVMS data and metadata usage as well as available CPU.
 - Restic keeps 24 hourly, 7 daily, 4 weekly and 3 monthly recovery points. Periods can overlap. The mover runs `forget` after backup and prunes unused data at seven-day intervals. For manual checkpoints, read the [retention warning](restores/README.md#cutover-or-in-place-recovery).
 - Live disk snapshots are crash-consistent. Keep SQLite sidecars with the database. For CloudNativePG, recheck the active data PVC after failover or rebuild and test native PostgreSQL backups and WAL recovery separately.
-- Exclusions include the ACS scanner database, caches, downloads, inactive claims, templates, test claims and the raw-block `rhsca/rhel9` disk. Keep independent backups for shared media, documents and photos on NFS.
+- Exclusions include the ACS scanner database, caches, downloads, inactive claims, templates and test claims. Keep independent backups for shared media, documents and photos on NFS.
 
 ## Render locally
 
