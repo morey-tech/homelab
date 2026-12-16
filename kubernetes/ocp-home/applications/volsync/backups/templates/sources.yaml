@@ -60,7 +60,7 @@ spec:
     storageClassName: {{ $.Values.storageClass }}
     volumeSnapshotClassName: {{ $.Values.snapshotClass }}
     cacheStorageClassName: {{ $.Values.storageClass }}
-    cacheCapacity: 1Gi
+    cacheCapacity: {{ index $.Values.cacheCapacities $claim | default "1Gi" }}
     cacheAccessModes: [ReadWriteOnce]
     retain:
       hourly: 24

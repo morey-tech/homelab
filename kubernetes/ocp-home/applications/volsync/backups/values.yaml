@@ -14,6 +14,9 @@ claims:
 # Remove the entry after a successful sync reports status.restic.lastUnlocked.
 unlocks: {}
 
+# Optional namespace/PVC overrides for the Restic metadata cache.
+cacheCapacities: {}
+
 storageClass: lvms-lvm-nvme1n1-vg
 snapshotClass: lvms-lvm-nvme1n1-vg
 repository:

@@ -15,7 +15,7 @@ flowchart LR
 
 ## Setup
 
-1. Confirm the workload namespace and mounted source PVC already exist. Check the PVC is `Bound`, uses `Filesystem` mode and supports the LVMS snapshot class. Make room in the thin pool for temporary snapshots, restored claims and one 1 GiB cache per source.
+1. Confirm the workload namespace and mounted source PVC already exist. Check the PVC is `Bound`, uses `Filesystem` mode and supports the LVMS snapshot class. Make room in the thin pool for temporary snapshots, restored claims and a Restic cache per source (1 GiB by default, configurable per claim with `cacheCapacities`).
 2. Create the shared directory `qnap-01.rh-lab.morey.tech:/storage-mass/ocp-home/restic` once. Allow NFSv4 access from `ocp-home-01.rh-lab.morey.tech` (`192.168.6.71`). The OpenShift namespace identities need to create directories and create, rename and remove files and locks. Check free space on QNAP. Restic initializes the nested directories on the first nonempty backup.
 3. Configure the [External Secrets stores](../../system/external-secrets/secret-stores.yaml). The chart uses the standard password field of Bitwarden Login `022dd396-3054-4af4-8fb8-b52001597372` through `bitwarden-login`. Keep the Login recoverable independently of OpenShift. Verify [private repository credentials](../../openshift-gitops-config/homelab-private-repo-creds.yaml) and the private inventory before enabling the public Application.
 4. The [bootstrap Application](../../bootstrap/3-app-of-apps.yaml) reconciles the [ApplicationSet](../../openshift-gitops-config/applications-appset.yaml). Let Argo CD deploy reviewed changes from Git. Inspect the first copy and a later scheduled run, then [test a restore](restores/README.md).
