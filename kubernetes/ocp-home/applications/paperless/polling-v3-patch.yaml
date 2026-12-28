@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: paperless
+spec:
+  template:
+    spec:
+      containers:
+      - name: paperless
+        env:
+        - name: PAPERLESS_CONSUMER_POLLING
+          $patch: delete
+        - name: PAPERLESS_CONSUMER_POLLING_DELAY
+          $patch: delete
+        - name: PAPERLESS_CONSUMER_POLLING_RETRY_COUNT
+          $patch: delete
+        # Poll NFS for ScanSnap uploads. v3 tracks file stability without a retry count.
+        - name: PAPERLESS_CONSUMER_POLLING_INTERVAL
+          value: "60"
+        - name: PAPERLESS_CONSUMER_STABILITY_DELAY
+          value: "10"

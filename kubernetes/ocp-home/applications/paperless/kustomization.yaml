@@ -9,6 +9,12 @@ resources:
 
 patches:
 - path: deployment-patch.yaml
+# Switch ScanSnap polling settings with the image upgrade.
+- path: polling-v3-patch.yaml
+  target:
+    kind: Deployment
+    name: paperless
+    labelSelector: paperless-major-version=3
 
 helmCharts:
 - name: paperless
@@ -18,6 +24,9 @@ helmCharts:
   releaseName: paperless
   namespace: paperless
   valuesInline:
+    global:
+      labels:
+        paperless-major-version: '{{ (semver .Values.image.tag).Major }}'
     image:
       # https://github.com/paperless-ngx/paperless-ngx/pkgs/container/paperless-ngx/versions?filters%5Bversion_type%5D=tagged
       # renovate: datasource=docker depName=ghcr.io/paperless-ngx/paperless-ngx
