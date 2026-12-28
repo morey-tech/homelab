@@ -63,6 +63,56 @@
   },
   "packageRules": [
     {
+      "matchFileNames": [
+        "kubernetes/**/*.{yaml,yml}"
+      ],
+      "dependencyDashboardCategory": "Kubernetes"
+    },
+    {
+      "description": "Group routine chart and image updates by Kubernetes component across clusters",
+      "matchFileNames": [
+        "kubernetes/*/{applications,system}/{external-dns,monitoring,velero}/*.{yaml,yml}"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "{{parentDir}} dependencies",
+      "groupSlug": "{{parentDir}}-dependencies"
+    },
+    {
+      "description": "Group Galaxy and Git collections from the same Ansible requirements file",
+      "matchFileNames": [
+        "ansible/requirements.yml"
+      ],
+      "dependencyDashboardCategory": "Ansible",
+      "groupName": "Ansible collections"
+    },
+    {
+      "matchManagers": [
+        "github-actions"
+      ],
+      "dependencyDashboardCategory": "GitHub Actions",
+      "groupName": "GitHub Actions"
+    },
+    {
+      "matchManagers": [
+        "pip_requirements"
+      ],
+      "dependencyDashboardCategory": "Python"
+    },
+    {
+      "description": "Group RR Lessons Python dependencies separately for LanceDB, review and the prototype",
+      "matchManagers": [
+        "pip_requirements"
+      ],
+      "matchFileNames": [
+        "kubernetes/ocp-mgmt/applications/rr-lessons/**"
+      ],
+      "groupName": "RR Lessons {{parentDir}} Python dependencies",
+      "groupSlug": "rr-lessons-{{parentDir}}-python"
+    },
+    {
       "description": "Group all devspace-homelab Python dependencies together",
       "matchManagers": [
         "pip_requirements"

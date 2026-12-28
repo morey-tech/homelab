@@ -240,7 +240,11 @@ This repository uses Claude Code for implementing features and fixes following a
 
 ### Dependency Management
 
-Automated dependency updates via Renovate with custom testing workflows.
+Review queued and open updates on the [Renovate Dependency Dashboard](https://github.com/morey-tech/homelab/issues/76).
+
+Renovate groups Ansible collections, GitHub Actions, and each RR Lessons Python environment into separate PRs.
+External DNS, monitoring, and Velero each get one PR for minor and patch updates across clusters.
+Major updates stay separate from routine updates.
 
 **Kubernetes Dependencies**:
 - Helm chart version updates
