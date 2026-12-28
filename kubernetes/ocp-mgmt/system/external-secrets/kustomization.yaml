@@ -8,4 +8,4 @@ resources:
 
 images:
   - name: ghcr.io/morey-tech/bitwarden-cli
-    newTag: 2026.11.2
+    newTag: 2025.12.1
