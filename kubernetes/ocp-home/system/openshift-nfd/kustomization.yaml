@@ -22,6 +22,11 @@ resources:
 
 namespace: openshift-nfd
 
+# OpenShift resolves Intel's short name to registry.connect.redhat.com. Keep the upstream tag.
+images:
+  - name: intel/intel-gpu-plugin
+    newName: docker.io/intel/intel-gpu-plugin
+
 # Exclude the node-feature-discovery Namespace from Intel resources
 # to avoid conflict with openshift-nfd Namespace from redhat-cop
 # patches:

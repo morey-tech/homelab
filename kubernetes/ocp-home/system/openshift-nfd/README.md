@@ -10,13 +10,13 @@ This folder configures Intel GPU support using the Intel Device Plugins for Kube
 
 | Aspect | Kustomize (Current) | Intel Operator |
 |--------|---------------------|----------------|
-| Version | v0.31.1 | v0.32.1 |
+| Version | [Pinned Intel release](kustomization.yaml) | v0.32.1 |
 | Channel | N/A (direct deployment) | Alpha |
 | Stability | Stable, tested | Alpha channel, less mature |
 | Complexity | Simple, declarative | Additional CRDs, operator overhead |
 | GPU Sharing | Configured via args | Configured via CR |
 | Monitoring | Manual ServiceMonitor | Built-in option |
-| Updates | Manual version bump | Operator-managed |
+| Updates | Renovate updates the Git references | Operator-managed |
 
 ### Why Not the Operator?
 
@@ -34,10 +34,12 @@ This folder configures Intel GPU support using the Intel Device Plugins for Kube
 
 ## Components
 
-### From Intel Device Plugins (v0.31.1)
+### From Intel Device Plugins
 
 - **NodeFeatureRules**: Detects Intel GPUs and labels nodes with `intel.feature.node.kubernetes.io/gpu=true`
 - **GPU Plugin DaemonSet**: Exposes `gpu.intel.com/i915` and `gpu.intel.com/i915_monitoring` resources
+
+The [Kustomize image override](kustomization.yaml) pulls `docker.io/intel/intel-gpu-plugin` with the tag from the upstream DaemonSet. On OCP Home, the short image name resolves to `registry.connect.redhat.com`, where the pull failed with `ImagePullBackOff`.
 
 ### Local Manifests
 
