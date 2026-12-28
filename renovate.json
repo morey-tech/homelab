@@ -170,20 +170,6 @@
         "docker"
       ],
       "pinDigests": false
-    },
-    {
-      "description": "Security vulnerability updates with priority label",
-      "matchUpdateTypes": [
-        "patch"
-      ],
-      "matchCurrentVersion": "!/^0/",
-      "vulnerabilityAlerts": {
-        "enabled": true
-      },
-      "labels": [
-        "renovate",
-        "security"
-      ]
     }
   ],
   "vulnerabilityAlerts": {
