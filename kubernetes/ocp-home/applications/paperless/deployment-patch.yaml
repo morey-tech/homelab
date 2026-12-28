@@ -18,6 +18,11 @@ spec:
             secretKeyRef:
               name: paperless-secret
               key: password
+        - name: PAPERLESS_SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: paperless-secret
+              key: PAPERLESS_SECRET_KEY
         # s6-overlay fix for OpenShift restricted SCC
         - name: S6_READ_ONLY_ROOT
           value: "1"
