@@ -8,4 +8,5 @@ resources:
 
 images:
   - name: ghcr.io/morey-tech/bitwarden-cli
-    newTag: 2025.12.1
+    # The original 2026.11.2 image rejected the Kubernetes Service hostname.
+    newTag: 2026.11.2@sha256:2a13eb473d1a674b47dafc4979e7ed296cff89a4c26e0dea22af80146ccd9f4c

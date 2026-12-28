@@ -26,5 +26,5 @@ helmCharts:
 
 images:
   - name: ghcr.io/morey-tech/bitwarden-cli
-    newTag: 2025.12.1@sha256:48100c0d584302a0f1392399cab382f3c1610108926db657bee6c38f5f49efab
+    newTag: 2026.11.2@sha256:2a13eb473d1a674b47dafc4979e7ed296cff89a4c26e0dea22af80146ccd9f4c
 
