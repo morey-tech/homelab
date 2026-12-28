@@ -19,3 +19,6 @@ spec:
           value: "60"
         - name: PAPERLESS_CONSUMER_STABILITY_DELAY
           value: "10"
+        # Keep v2's archive behavior for documents that already contain text.
+        - name: PAPERLESS_ARCHIVE_FILE_GENERATION
+          value: "always"

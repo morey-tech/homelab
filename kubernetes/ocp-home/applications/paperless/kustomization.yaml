@@ -9,8 +9,8 @@ resources:
 
 patches:
 - path: deployment-patch.yaml
-# Switch ScanSnap polling settings with the image upgrade.
-- path: polling-v3-patch.yaml
+# Switch polling and archive settings with the v3 image upgrade.
+- path: deployment-v3-patch.yaml
   target:
     kind: Deployment
     name: paperless
