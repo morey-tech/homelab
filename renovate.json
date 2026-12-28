@@ -63,10 +63,12 @@
   },
   "packageRules": [
     {
+      "description": "Prioritize Kubernetes manifests, including charts and images, ahead of application dependencies",
       "matchFileNames": [
         "kubernetes/**/*.{yaml,yml}"
       ],
-      "dependencyDashboardCategory": "Kubernetes"
+      "dependencyDashboardCategory": "Kubernetes",
+      "prPriority": 10
     },
     {
       "description": "Group routine chart and image updates by Kubernetes component across clusters",

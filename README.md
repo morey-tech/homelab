@@ -241,6 +241,8 @@ This repository uses Claude Code for implementing features and fixes following a
 ### Dependency Management
 
 Review queued and open updates on the [Renovate Dependency Dashboard](https://github.com/morey-tech/homelab/issues/76).
+[Renovate](renovate.json) prioritizes security fixes, then Kubernetes YAML updates, then other dependencies.
+Python and npm dependencies inside `kubernetes/` keep the default priority.
 
 Renovate groups Ansible collections, GitHub Actions, and each RR Lessons Python environment into separate PRs.
 External DNS, monitoring, and Velero each get one PR for minor and patch updates across clusters.
