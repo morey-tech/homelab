@@ -35,6 +35,12 @@ helmCharts:
     resources:
       requests:
         memory: 1600Mi
+    probes:
+      startup:
+        spec:
+          # Allow 10 minutes for checksum migrations and indexing on NFS before port 8000 opens.
+          periodSeconds: 5
+          failureThreshold: 120
     env:
       PAPERLESS_TIME_ZONE: America/New_York
       PAPERLESS_OCR_LANGUAGE: eng
