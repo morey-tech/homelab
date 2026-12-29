@@ -6,7 +6,7 @@ Production cluster hosting personal applications with hardware GPU acceleration 
 
 - **API Endpoint**: `https://api.ocp-home.rh-lab.morey.tech:6443`
 - **Console**: `https://console-openshift-console.apps.ocp-home.rh-lab.morey.tech`
-- **ArgoCD**: `https://openshift-gitops-server-openshift-gitops.apps.ocp-home.rh-lab.morey.tech`
+- **Argo CD** — [cluster-argocd-server-openshift-gitops.apps.ocp-home.rh-lab.morey.tech](https://cluster-argocd-server-openshift-gitops.apps.ocp-home.rh-lab.morey.tech)
 
 ## Quick Start
 
@@ -44,7 +44,6 @@ oc login -u admin --server=https://api.ocp-home.rh-lab.morey.tech:6443
 - **OpenShift Virtualization (CNV)** - The [CDI storage profile](system/openshift-cnv/3-storage-profile.yaml) uses CSI cloning for eligible VM disks on the local LVM thin pool.
 - **OpenShift NFD** - Node Feature Discovery (GPU detection)
 - **OpenShift Data Foundation** - Ceph storage (RBD, CephFS)
-- **Velero** - Both schedules are paused. Velero can restore unexpired backups. See the [cutover and rollback procedure](applications/volsync/README.md#velero-cutover).
 
 **Storage Classes**:
 - `lvms-lvm-nvme1n1-vg` - Local filesystem storage and matching CSI snapshot class for VolSync
@@ -127,7 +126,7 @@ metadata:
 - **[VolSync setup and operations](applications/volsync/README.md)** covers the 15 selected LVMS filesystem claims. One Argo CD Application combines the public and private inventories. Hourly non-root movers copy CSI snapshots to separate encrypted Restic repositories on QNAP.
 - **[Mover alerts](applications/volsync/README.md#mover-alerts)** flag failed or stuck backup and restore Jobs. [Alertmanager](system/openshift-monitoring/README.md#volsync-notifications) sends VolSync warnings and resolutions to Discord.
 - **[Recover a PVC](applications/volsync/restores/README.md)** covers offline verification, a separate restore claim, in-place recovery and rollback. Recover the original repository path and Bitwarden Login even if a replacement claim has a different name.
-- The [Velero schedules](applications/volsync/README.md#velero-cutover) are paused. Unexpired backups remain available for restore.
+- Restic keeps 24 hourly, 7 daily, 4 weekly and 3 monthly recovery points. Rebuild Kubernetes resources through GitOps, operators and External Secrets. See the [Velero retirement procedure](system/velero/README.md) for the previous backup system.
 - **NAS data** such as Immich photos, documents and shared media needs independent protection outside this PVC inventory.
 
 ## Managing Applications

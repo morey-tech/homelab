@@ -8,7 +8,9 @@ Use an isolated directory or an empty PVC first. Keep the original, its reposito
 | Separate PVC | You can validate a recovered copy before changing the live workload |
 | In-place replacement | The original claim identity must stay the same and you can stop every writer and verify rollback first |
 
-The rehearsal verified a separate PVC restore. The non-root backup of the stopped test writer, snapshot `9cea5acc`, passed a full Restic data check and matched all 344 files by name, content, UID, GID and mode. The in-place exercise stopped after auditing the original PVC. No overwrite ran. Repeat recovery checks with real application data before retiring existing protection.
+The non-root backup of the stopped test writer, snapshot `9cea5acc`, passed a full Restic data check and matched all 344 files by name, content, UID, GID and mode on a separate PVC. The in-place exercise stopped after auditing the original PVC. No overwrite ran.
+
+[Issue #235](https://github.com/morey-tech/homelab/issues/235) records a separate PVC restore of the Immich PostgreSQL backup on 2026-12-15. Repeat the [application checks](../README.md#coverage-and-retention) on isolated copies to verify database recovery and usability.
 
 ## Check the repository outside OpenShift
 

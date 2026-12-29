@@ -67,6 +67,13 @@ spec:
       syncPolicy:
         syncOptions: []
     {{ end }}
+    {{- if eq .path.basename "velero" }}
+    spec:
+      syncPolicy:
+        # Keep the empty source available for pruning without creating a privileged namespace.
+        managedNamespaceMetadata: null
+        syncOptions: []
+    {{ end }}
     {{- if eq .path.basename "openshift-cnv" }}
     spec:
       destination:

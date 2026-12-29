@@ -2,8 +2,6 @@ kind: PersistentVolumeClaim
 apiVersion: v1
 metadata:
   name: ccpt-db
-  labels:
-    backup.velero.io/schedule: hourly
 spec:
   accessModes:
     - ReadWriteOnce

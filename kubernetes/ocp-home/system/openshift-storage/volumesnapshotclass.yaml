@@ -1,0 +1,7 @@
+# VolSync uses this LVMS class for every source. Keep its identity, driver and policy intact.
+apiVersion: snapshot.storage.k8s.io/v1
+kind: VolumeSnapshotClass
+metadata:
+  name: lvms-lvm-nvme1n1-vg
+driver: topolvm.io
+deletionPolicy: Delete

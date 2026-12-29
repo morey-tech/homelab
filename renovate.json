@@ -73,7 +73,7 @@
     {
       "description": "Group routine chart and image updates by Kubernetes component across clusters",
       "matchFileNames": [
-        "kubernetes/*/{applications,system}/{external-dns,monitoring,velero}/*.{yaml,yml}"
+        "kubernetes/*/{applications,system}/{external-dns,monitoring}/*.{yaml,yml}"
       ],
       "matchUpdateTypes": [
         "minor",

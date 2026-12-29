@@ -245,7 +245,7 @@ Review queued and open updates on the [Renovate Dependency Dashboard](https://gi
 Python and npm dependencies inside `kubernetes/` keep the default priority.
 
 Renovate groups Ansible collections, GitHub Actions, and each RR Lessons Python environment into separate PRs.
-External DNS, monitoring, and Velero each get one PR for minor and patch updates across clusters.
+External DNS and monitoring each get one PR for minor and patch updates across clusters.
 Major updates stay separate from routine updates.
 
 **Kubernetes Dependencies**:

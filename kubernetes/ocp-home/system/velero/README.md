@@ -23,19 +23,25 @@ Proceed only after the schedule check returns `true`, all sources have recent su
 
 ## 2. Prune the installation
 
-After the removal commit is pushed, review the `velero-system` prune list at that revision. Expect 12 resources. Select the two schedules, the `nfs` BackupStorageLocation, Deployment, DaemonSet, Service, ServiceAccount, maintenance ConfigMap, Role, RoleBinding and both ClusterRoleBindings. Sync those resources with pruning enabled. Stop if the selection includes any backup, namespace, CRD, PVC or snapshot.
+After the removal commit is pushed, review the `velero-system` prune list at that revision. Keep automatic sync disabled. Check the 12 installation resources and any remaining hooks separately.
+
+- The installation includes the two schedules, the `nfs` BackupStorageLocation, Deployment, DaemonSet, Service, `velero-server` ServiceAccount, maintenance ConfigMap, Role, RoleBinding and the `velero-server` and `velero-privileged-scc` ClusterRoleBindings.
+- On 2026-12-29 a full sync stalled pulling `bitnamilegacy/kubectl:1.35`. Terminating it removed the upgrade Job but left the `velero-server-upgrade-crds` ServiceAccount and the `velero-upgrade-crds` ClusterRole and ClusterRoleBinding. The binding grants cluster-wide CRD write access. Verify that the Job is gone and that Argo CD still tracks each remaining hook under `velero-system` before including it in the removal.
+
+Sync the reviewed installation resources with pruning enabled. Include the three identified hooks if Argo CD offers them for pruning. Stop if the selection includes any backup, namespace, CRD, PVC or snapshot.
 
 The workload Applications remove the old selectors. Sync just the `lvms-lvm-nvme1n1-vg` VolumeSnapshotClass in `openshift-storage-system` if automatic sync is disabled. Its only change should be removal of the Velero label. Never prune or replace the class.
 
 ```bash
-oc_home -n velero-system get schedules.velero.io,backupstoragelocations.velero.io,deploy,ds,svc,sa,cm,role,rolebinding,pods -l 'app.kubernetes.io/instance in (velero-system,velero)'
-oc_home get clusterrolebinding velero-server velero-privileged-scc --ignore-not-found
+oc_home -n velero-system get schedules.velero.io,backupstoragelocations.velero.io,deploy,ds,svc,sa,cm,role,rolebinding,jobs,pods -l 'app.kubernetes.io/instance in (velero-system,velero)'
+oc_home get clusterrolebinding velero-server velero-privileged-scc velero-upgrade-crds --ignore-not-found
+oc_home get clusterrole velero-upgrade-crds --ignore-not-found
 oc_home get volumesnapshotclass lvms-lvm-nvme1n1-vg
 oc_home get pvc -A -l backup.velero.io/schedule
 oc_home -n openshift-gitops get applications.argoproj.io velero-system openshift-storage-system volsync
 ```
 
-The first two commands should return no resources. Check for residual labels on operator-managed resources separately from the excluded Wingspan test claim. [Verify the next hourly backup](../../applications/volsync/README.md#verify-a-backup) for each source after the storage sync.
+The first three commands should return no resources. If any hook remains, report it for separate cleanup before declaring retirement complete. Check for residual labels on operator-managed resources separately from the excluded Wingspan test claim. [Verify the next hourly backup](../../applications/volsync/README.md#verify-a-backup) for each source after the storage sync.
 
 ## Retained data and rollback
 

@@ -175,15 +175,8 @@ oc_home -n ccpt get replicationsource ccpt-db \
 
 ## Velero cutover
 
-The [hourly](../../system/velero/schedule-hourly.yaml) and [daily](../../system/velero/schedule-daily.yaml) Velero schedules set `spec.paused: true`. After GitOps sync, Velero stops creating scheduled backups. Existing backups keep their original seven-day TTL and remain available for restore until expiration. The hourly selector also covered the independent Wingspan restore-test claim, which is outside the VolSync inventory.
+VolSync selects PVCs by namespace and name in the two Git inventories. It covers all four production claims from the old hourly schedule and eleven private claims. The independent Wingspan restore test is excluded and the RHEL 9 lab VM has been retired.
 
-At cutover review on 2026-12-15, all 15 VolSync sources reported successful backups. The documented restore rehearsal used test data. Use the [recovery checks](#coverage-and-retention) to validate production data. The daily label for the raw-block `rhsca/rhel9` disk existed only in the VM's DataVolume template. The live VM, DataVolume and PVC lacked the selector label, and the latest daily backup reported no CSI snapshots.
+Velero kept hourly backups for seven days. The [Restic policy](#coverage-and-retention) keeps hourly detail for one day and coarser recovery points for longer. Restore PVC data with [Restic or VolSync](restores/README.md). Rebuild Kubernetes objects from Git, operators and External Secrets.
 
-At review, automatic sync was disabled for `velero-system` and its Deployment had existing drift. After pushing, select just the two `Schedule` resources for sync in Argo CD. Verify that both report `PAUSED=true` and that their last backup timestamps stay fixed across the next scheduled times.
-
-```bash
-oc_home -n velero-system get schedules.velero.io -o custom-columns='NAME:.metadata.name,PAUSED:.spec.paused,LAST:.status.lastBackup'
-oc_home -n velero-system get backups.velero.io
-```
-
-To resume a schedule, set its `spec.paused` to `false` through GitOps. Check its label selector against the live resources, then verify the next backup includes the intended volumes.
+See the [staged retirement and rollback procedure](../../system/velero/README.md) before pruning the old installation.

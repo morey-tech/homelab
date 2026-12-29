@@ -4,4 +4,4 @@ kind: Kustomization
 resources:
   - 1-operator.yaml
   - 2-lvm-cluster.yaml
-  - volumesnapshotclass-labels.yaml
+  - volumesnapshotclass.yaml
