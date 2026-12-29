@@ -158,7 +158,7 @@ spec:
           mountPath: /opt/data/skills/personal-notes
           readOnly: true
       - name: signal
-        image: ghcr.io/asamk/signal-cli:0.14.9@sha256:a6b1fc309cd8e6bab1c239bd5afaffa978ae252921e6b529643e84e180e0c4aa
+        image: ghcr.io/asamk/signal-cli:0.14.11@sha256:5b5aee2ff2a7b94e7aad36465f16ebc621e76a98fafc7c35728e12a67acbc658
         command:
         - /bin/sh
         - -ec
