@@ -41,7 +41,7 @@ spec:
                       - ms-04
       initContainers:
         - name: install-dependencies
-          image: docker.io/library/python:3.14.8-slim-trixie@sha256:a2b82f3c48559aa0a8446d9af49826b6e2b2016f4cd2afabfe6013ec53729170
+          image: docker.io/library/python:3.14.8-slim-trixie@sha256:fbecd461fc72d21b2143c6eaba25143738079154a6d0ea3da3aec724f50eed4a
           command: [python3, -m, pip, install]
           args:
             - --disable-pip-version-check
@@ -74,7 +74,7 @@ spec:
               mountPath: /tmp
       containers:
         - name: lancedb
-          image: docker.io/library/python:3.14.8-slim-trixie@sha256:a2b82f3c48559aa0a8446d9af49826b6e2b2016f4cd2afabfe6013ec53729170
+          image: docker.io/library/python:3.14.8-slim-trixie@sha256:fbecd461fc72d21b2143c6eaba25143738079154a6d0ea3da3aec724f50eed4a
           command: [python3, -m, uvicorn]
           args: [server:app, --app-dir=/app, --host=0.0.0.0, --port=8080, --workers=1, --no-access-log]
           ports:
