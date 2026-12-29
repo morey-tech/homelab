@@ -7,7 +7,7 @@ ACS Central runs on `ocp-mgmt`; Sensor and Collector on `ocp-home` report worklo
 | [ACS portal](https://acs.apps.ocp-mgmt.rh-lab.morey.tech) | Browser/API access through a reencrypt route using the cluster ingress certificate |
 | `acs-grpc.apps.ocp-mgmt.rh-lab.morey.tech:443` | Sensor connection through a passthrough route; preserves ACS TLS authentication |
 
-Central DB and Scanner V4 DB each request 100 GiB on `lvms-vg-nvme`. This is node-local storage: databases cannot move to another node with their data after node loss. Back up Central separately. Scanner settings otherwise retain operator defaults. No SecuredCluster is installed on `ocp-mgmt`; this setup observes `ocp-home` workloads.
+Central DB requests 100 GiB and Scanner V4 DB requests 200 GiB on `lvms-vg-nvme`. Both databases use node-local storage and cannot move with their data after node loss. Back up Central separately. Scanner settings otherwise retain operator defaults. No SecuredCluster is installed on `ocp-mgmt`. This setup observes `ocp-home` workloads.
 
 ## GitOps deployment
 
@@ -33,6 +33,29 @@ oc -n stackrox get secret central-htpasswd -o jsonpath='{.data.password}' | base
 ```
 
 `ocp-home` needs DNS resolution and outbound TCP 443 to the passthrough hostname. Test this from the deployed Sensor, checking its connection status and logs. The reencrypt browser route must not be used as the Sensor endpoint. Image pulls require working Red Hat registry credentials/entitlement through the OpenShift pull secret.
+
+## Scanner V4 database recovery
+
+The 200 GiB request gives PostgreSQL room to recover after the 100 GiB volume filled. The cause of the rapid growth in `uo_vuln` and its indexes still needs investigation. Follow the [volume space runbook](../openshift-monitoring/README.md#volume-space-alerts) to verify recovery and a successful scan.
+
+Watch both matcher replicas during recovery to catch cleanup errors before logs rotate.
+
+```bash
+oc -n stackrox get pvc scanner-v4-db
+oc -n stackrox get deployments scanner-v4-db scanner-v4-indexer scanner-v4-matcher
+oc -n stackrox logs -l app=scanner-v4-matcher -c matcher --prefix --timestamps --tail=500 --follow \
+  | grep --line-buffered -Ei '\bGC\b|garbage collection|vuln delete|remaining_ops'
+```
+
+Record any errors and timestamps. In OpenShift **Observe → Metrics**, compare hourly cleanup failures with free space in GiB over the same period.
+
+```promql
+sum(increase(claircore_vulnstore_gc_total{namespace="stackrox",job="scanner-v4-matcher",query="deleteVulns",success="false"}[1h]))
+```
+
+```promql
+min(kubelet_volume_stats_available_bytes{namespace="stackrox",persistentvolumeclaim="scanner-v4-db",job="kubelet",metrics_path="/metrics"}) / 1024^3
+```
 
 ## Inspect connections
 
