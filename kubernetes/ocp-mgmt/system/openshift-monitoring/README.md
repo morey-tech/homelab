@@ -113,7 +113,8 @@ The previous-container logs are available only after a restart and while Kuberne
 Inspect the requested capacity and expansion support; these reads do not resize storage:
 
 ```bash
-oc -n stackrox get pvc scanner-v4-db -o yaml
+claim=$(oc -n stackrox get deployment scanner-v4-db -o jsonpath='{.spec.template.spec.volumes[?(@.name=="disk")].persistentVolumeClaim.claimName}')
+oc -n stackrox get pvc "$claim" -o yaml
 oc get storageclass lvms-vg-nvme -o yaml
 oc -n stackrox get central -o yaml
 ```

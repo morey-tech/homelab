@@ -7,7 +7,7 @@ ACS Central runs on `ocp-mgmt`; Sensor and Collector on `ocp-home` report worklo
 | [ACS portal](https://acs.apps.ocp-mgmt.rh-lab.morey.tech) | Browser/API access through a reencrypt route using the cluster ingress certificate |
 | `acs-grpc.apps.ocp-mgmt.rh-lab.morey.tech:443` | Sensor connection through a passthrough route; preserves ACS TLS authentication |
 
-Central DB requests 100 GiB and Scanner V4 DB requests 200 GiB on `lvms-vg-nvme`. Both databases use node-local storage and cannot move with their data after node loss. Back up Central separately. Scanner settings otherwise retain operator defaults. No SecuredCluster is installed on `ocp-mgmt`. This setup observes `ocp-home` workloads.
+Central DB requests 100 GiB and Scanner V4 DB requests 200 GiB on `lvms-vg-nvme`. Both databases use node-local storage and cannot move with their data after node loss. Back up Central separately. No SecuredCluster is installed on `ocp-mgmt`. This setup observes `ocp-home` workloads.
 
 ## GitOps deployment
 
@@ -36,13 +36,34 @@ oc -n stackrox get secret central-htpasswd -o jsonpath='{.data.password}' | base
 
 ## Scanner V4 database recovery
 
-The 200 GiB request gives PostgreSQL room to recover after the 100 GiB volume filled. The cause of the rapid growth in `uo_vuln` and its indexes still needs investigation. Follow the [volume space runbook](../openshift-monitoring/README.md#volume-space-alerts) to verify recovery and a successful scan.
+On December 29, 2026, PostgreSQL repeatedly reported checksum failures in `public.uo_vuln_vuln_idx` during autovacuum and RHEL VEX updates. Expanding the volume to 200 GiB restored free space. The cause of the damage and rapid growth remains unknown.
+
+### One-time reset on ocp-mgmt
+
+Sync the whole `acs-system` Application. Selecting only Central would bypass the snapshot.
+
+1. In wave 0, Argo CD waits for the [snapshot to be ready](https://github.com/argoproj/argo-cd/blob/v3.6.7/resource_customizations/snapshot.storage.k8s.io/VolumeSnapshot/health.lua). If this fails, investigate the snapshot and leave the old claim in place.
+2. In wave 1, the operator creates `scanner-v4-db-20261229` as a fresh 200 GiB claim. The database Service selects the pod for that claim. The indexer and matcher roll to run their startup migrations. Scans can be unavailable while definitions reload and images are reindexed on demand. Central's database and backup claims stay unchanged.
+
+The operator may remove the old claim. The snapshot is a crash-consistent copy on the same node and includes the damaged index. Reverting the claim name alone could create another blank database. If the old data is needed, restore the snapshot to a separate claim for inspection.
+
+```bash
+oc -n stackrox get volumesnapshot scanner-v4-db-before-reset-20261229
+oc -n stackrox get pvc
+oc -n stackrox get pods -l app=scanner-v4-db -o custom-columns='POD:.metadata.name,CLAIM:.spec.volumes[*].persistentVolumeClaim.claimName'
+oc -n stackrox get endpointslices -l kubernetes.io/service-name=scanner-v4-db
+oc -n stackrox get deployments scanner-v4-db scanner-v4-indexer scanner-v4-matcher
+```
+
+Verify the new claim is bound and mounted, all replicas are ready, and a fresh scan succeeds. Confirm RHEL VEX updates catch up from October 28, 2026 and check for new checksum failures. Follow the [volume space runbook](../openshift-monitoring/README.md#volume-space-alerts) and watch growth over multiple update cycles.
+
+After verification, review snapshot retention and remove the one-time snapshot from Git before a clean installation. Its source claim must exist to create it. Argo CD requires confirmation to prune it, and the snapshot class deletes its backing copy on removal.
+
+### Monitor cleanup and growth
 
 Watch both matcher replicas during recovery to catch cleanup errors before logs rotate.
 
 ```bash
-oc -n stackrox get pvc scanner-v4-db
-oc -n stackrox get deployments scanner-v4-db scanner-v4-indexer scanner-v4-matcher
 oc -n stackrox logs -l app=scanner-v4-matcher -c matcher --prefix --timestamps --tail=500 --follow \
   | grep --line-buffered -Ei '\bGC\b|garbage collection|vuln delete|remaining_ops'
 ```
@@ -54,7 +75,7 @@ sum(increase(claircore_vulnstore_gc_total{namespace="stackrox",job="scanner-v4-m
 ```
 
 ```promql
-min(kubelet_volume_stats_available_bytes{namespace="stackrox",persistentvolumeclaim="scanner-v4-db",job="kubelet",metrics_path="/metrics"}) / 1024^3
+min(kubelet_volume_stats_available_bytes{namespace="stackrox",persistentvolumeclaim="scanner-v4-db-20261229",job="kubelet",metrics_path="/metrics"}) / 1024^3
 ```
 
 ## Inspect connections

@@ -27,6 +27,33 @@ spec:
     db:
       persistence:
         persistentVolumeClaim:
-          claimName: scanner-v4-db
+          claimName: &scannerDbClaim scanner-v4-db-20261229
           size: 200Gi
           storageClassName: lvms-vg-nvme
+  overlays:
+    # Keep new clients from initializing against the previous database during rollout.
+    - apiVersion: v1
+      kind: Service
+      name: scanner-v4-db
+      patches:
+        - path: spec.selector.scanner-db-claim
+          verbatim: *scannerDbClaim
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: scanner-v4-db
+      patches:
+        - path: spec.template.metadata.labels.scanner-db-claim
+          verbatim: *scannerDbClaim
+    # Run startup migrations again when the database claim changes.
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: scanner-v4-indexer
+      patches:
+        - path: spec.template.metadata.annotations.scanner-db-claim
+          verbatim: *scannerDbClaim
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: scanner-v4-matcher
+      patches:
+        - path: spec.template.metadata.annotations.scanner-db-claim
+          verbatim: *scannerDbClaim

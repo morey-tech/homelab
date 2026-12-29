@@ -1,0 +1,13 @@
+apiVersion: snapshot.storage.k8s.io/v1
+kind: VolumeSnapshot
+metadata:
+  name: scanner-v4-db-before-reset-20261229
+  namespace: stackrox
+  annotations:
+    # Wait for readyToUse before Central changes the operator-managed claim in wave 1.
+    argocd.argoproj.io/sync-wave: "0"
+    argocd.argoproj.io/sync-options: Prune=confirm,Delete=confirm
+spec:
+  volumeSnapshotClassName: lvms-vg-nvme
+  source:
+    persistentVolumeClaimName: scanner-v4-db
