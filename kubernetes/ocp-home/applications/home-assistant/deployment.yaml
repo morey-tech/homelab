@@ -13,21 +13,45 @@ spec:
       app.kubernetes.io/name: home-assistant
   template:
     metadata:
+      annotations:
+        openshift.io/required-scc: hostnetwork-v2
       labels:
         app.kubernetes.io/instance: home-assistant
         app.kubernetes.io/name: home-assistant
     spec:
-      automountServiceAccountToken: true
+      automountServiceAccountToken: false
       serviceAccountName: home-assistant
+      # Keep multicast discovery. Passive DHCP capture needs NET_RAW and is unavailable.
       hostNetwork: true
+      securityContext:
+        runAsNonRoot: true
+        # The SCC supplies the namespace UID and fsGroup. Include existing root-owned files.
+        fsGroupChangePolicy: Always
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # Give s6 a private /run owned by the same UID as Home Assistant.
+        - name: prepare-run
+          image: 'ghcr.io/home-assistant/home-assistant:2026.12.4@sha256:c3df3045f5b54ba0d889fe0f584284fb0c0feb249e2cfd93c1908e831d6cbfea'
+          command: ["/bin/mkdir", "-p", "-m", "0700", "/work/run"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - mountPath: /work
+              name: runtime
       containers:
         - image: 'ghcr.io/home-assistant/home-assistant:2026.12.4@sha256:c3df3045f5b54ba0d889fe0f584284fb0c0feb249e2cfd93c1908e831d6cbfea'
           imagePullPolicy: IfNotPresent
           name: home-assistant
-          # Keep the existing UID and DHCP capture permissions through the upgrade.
           securityContext:
-            runAsUser: 0
-            privileged: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          env:
+            - name: HOME
+              value: /config
           ports:
             - containerPort: 8123
               name: http
@@ -49,8 +73,11 @@ spec:
                 name: home-assistant-cm
                 optional: true
           volumeMounts:
-          - mountPath: /config
-            name: config
+            - mountPath: /config
+              name: config
+            - mountPath: /run
+              name: runtime
+              subPath: run
           resources:
             requests:
               memory: 768Mi
@@ -59,12 +86,21 @@ spec:
         - image: ghcr.io/coder/code-server:4.107.0
           imagePullPolicy: IfNotPresent
           name: codeserver
+          # The image entrypoint runs setuid fixuid, which cannot run under hostnetwork-v2.
+          command: ["/usr/bin/dumb-init", "/usr/bin/code-server"]
           args:
             - "--auth"
             - "none"
-            - "--port"
-            - "12321"
+            - "--bind-addr"
+            - "0.0.0.0:12321"
             - "/config"
+          env:
+            - name: HOME
+              value: /home/coder
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           ports:
             - containerPort: 12321
               name: codeserver
@@ -72,15 +108,21 @@ spec:
           volumeMounts:
             - mountPath: /config
               name: config
+            - mountPath: /home/coder
+              name: codeserver-home
           resources:
             requests:
               memory: 128Mi
             limits:
               cpu: 1000m
       volumes:
-      - name: config
-        persistentVolumeClaim:
-          claimName: home-assistant-config
+        - name: config
+          persistentVolumeClaim:
+            claimName: home-assistant-config
+        - name: runtime
+          emptyDir: {}
+        - name: codeserver-home
+          emptyDir: {}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

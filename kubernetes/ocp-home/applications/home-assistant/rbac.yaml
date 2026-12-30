@@ -1,6 +1,3 @@
-# TODO: After the upgrade, prepare /run and /config for a non-root UID and
-# replace the privileged SCC. Preserve host networking for discovery and
-# NET_RAW for the DHCP watcher.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -10,12 +7,14 @@ metadata:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: home-assistant-privileged
+  name: home-assistant-hostnetwork-v2
   namespace: home-assistant
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: system:openshift:scc:privileged
+  name: system:openshift:scc:hostnetwork-v2
 subjects:
 - kind: ServiceAccount
   name: home-assistant
