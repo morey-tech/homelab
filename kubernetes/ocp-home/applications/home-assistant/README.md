@@ -34,7 +34,7 @@ Confirm the terminal stays connected and the main Home Assistant URL still uses 
 
 ## UniFi Protect camera alerts
 
-The automation sends the camera name and **Person detected**, **Vehicle detected** or **Doorbell rang** to one iPhone. It checks the Protect event ID and type, so a person and vehicle in the same event can each trigger an alert. It ignores score updates and ordinary motion. No image is attached. Tapping an alert opens the [UNVR Pro dashboard](https://192.168.1.18/protect/dashboard) over the LAN or a VPN with access to it.
+The automation sends the camera name and **Person detected**, **Vehicle detected** or **Doorbell rang** to one iPhone. It checks the Protect event ID and type, so a person and vehicle in the same event can each trigger an alert. It ignores score updates and ordinary motion. No image is attached. Tapping an alert opens the UniFi Protect app using `unifi-protect://`. Install Protect on the iPhone and select the UNVR Pro in the app. The link opens the app without specifying a camera or recording.
 
 ### Pair the UNVR Pro
 
@@ -64,6 +64,6 @@ If the model matches multiple devices or multiple recorders are registered, use 
 
 ### Verify delivery
 
-1. Select **Run actions** on the saved automation. Expect **UniFi Protect** with **Camera alerts test** on the newer iPhone only. Tap it and verify that the Protect dashboard opens. If the trace reports a missing notify service, give the newer phone a unique name in the [Companion App registration](https://companion.home-assistant.io/docs/notifications/notifications-basic/) and verify its notification action in Developer Tools.
+1. Select **Run actions** on the saved automation. Expect **UniFi Protect** with **Camera alerts test** on the newer iPhone only. Tap the new notification and verify that the UniFi Protect app opens. If the trace reports a missing notify service, give the newer phone a unique name in the [Companion App registration](https://companion.home-assistant.io/docs/notifications/notifications-basic/) and verify its notification action in Developer Tools.
 2. Walk past a camera, drive through a detection zone and press the doorbell. Check the camera name and event text for each alert. Confirm motion alone produces no alert.
 3. For a missing alert, check the source entity's `event_id` in [Developer Tools](https://hass.apps.ocp-home.rh-lab.morey.tech/developer-tools/state), then the automation's **Traces** and the phone's notification settings. Disable the automation to pause alerts without removing the Protect integration.

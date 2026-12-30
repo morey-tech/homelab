@@ -3,7 +3,7 @@ blueprint:
   description: >-
     Send person, vehicle and doorbell alerts from the UNVR Pro to one iPhone.
     Select the detection entities from every camera that supports each event.
-    Tap an alert to open the local Protect dashboard.
+    Tap an alert to open the UniFi Protect app on the iPhone.
   domain: automation
   input:
     phone:
@@ -58,6 +58,6 @@ actions:
       {{ messages[trigger.to_state.attributes.event_type]
          if trigger.to_state is defined else 'Camera alerts test' }}
     data:
-      url: https://192.168.1.18/protect/dashboard
+      url: "unifi-protect://"
 
 mode: parallel
