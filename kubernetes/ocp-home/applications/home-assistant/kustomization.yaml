@@ -13,3 +13,6 @@ configMapGenerator:
   - name: home-assistant-blueprints
     files:
       - blueprints/unifi-protect.yaml
+  - name: home-assistant-http-migration
+    files:
+      - migrate_http.py
