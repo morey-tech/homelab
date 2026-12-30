@@ -35,28 +35,23 @@ def render(devices, entities):
             "Multiple Protect integrations. Select the UNVR Pro entities in the blueprint UI."
         )
 
-    # Registry keys survive entity renames and distinguish detections from settings.
-    def matching(domain, key):
-        return sorted(
-            entity["entity_id"]
-            for entity in protect
-            if entity["entity_id"].startswith(domain + ".")
-            and entity["translation_key"] == key
-        )
-
-    inputs = {
-        "phone": phones[0],
-        "people": matching("binary_sensor", "person_detected"),
-        "vehicles": matching("binary_sensor", "vehicle_detected"),
-        "doorbells": matching("event", "doorbell"),
-    }
-    if not (inputs["people"] or inputs["vehicles"] or inputs["doorbells"]):
+    # Registry keys survive renames and exclude the separate vehicle detail event.
+    events = sorted(
+        entity["entity_id"]
+        for entity in protect
+        if entity["entity_id"].startswith("event.")
+        and entity["translation_key"] in ("smart_detection", "doorbell")
+    )
+    if not events:
         raise SystemExit(
             "No matching detections. Check camera permissions and enabled entities."
         )
     return {
         "alias": "UniFi Protect camera alerts",
-        "use_blueprint": {"path": "homelab/unifi-protect.yaml", "input": inputs},
+        "use_blueprint": {
+            "path": "homelab/unifi-protect.yaml",
+            "input": {"phone": phones[0], "events": events},
+        },
     }
 
 

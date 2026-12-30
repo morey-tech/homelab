@@ -4,7 +4,7 @@
 
 ## UniFi Protect camera alerts
 
-The automation sends the camera name and **Person detected**, **Vehicle detected** or **Doorbell rang** to one iPhone. It watches for changes to the Protect event ID, so a score update for the same detection doesn't send another alert. Separate cameras and detection types can alert together. No image is attached. Tapping an alert opens the [UNVR Pro dashboard](https://192.168.1.18/protect/dashboard) over the LAN or a VPN with access to it.
+The automation sends the camera name and **Person detected**, **Vehicle detected** or **Doorbell rang** to one iPhone. It checks the Protect event ID and type, so a person and vehicle in the same event can each trigger an alert. It ignores score updates and ordinary motion. No image is attached. Tapping an alert opens the [UNVR Pro dashboard](https://192.168.1.18/protect/dashboard) over the LAN or a VPN with access to it.
 
 ### Pair the UNVR Pro
 
@@ -13,8 +13,8 @@ The automation sends the camera name and **Person detected**, **Vehicle detected
 After the GitOps rollout, open [Blueprints](https://hass.apps.ocp-home.rh-lab.morey.tech/config/blueprint/dashboard) and confirm **UniFi Protect camera alerts** appears. Installing the blueprint alone sends no notifications.
 
 1. In [UniFi OS Admins](https://192.168.1.18/admins/), create a dedicated local-only account with viewing access to every intended camera. In [Protect Integrations](https://192.168.1.18/protect/integrations/), create a dedicated API key. Keep credentials in the password manager and enter them directly into Home Assistant.
-2. In [Devices & services](https://hass.apps.ocp-home.rh-lab.morey.tech/config/integrations/dashboard), add **UniFi Protect**. The [2025.12.5 setup flow](https://github.com/home-assistant/core/blob/2025.12.5/homeassistant/components/unifiprotect/config_flow.py) requires the local username, password and API key. Use the discovered console if available. For manual setup use host `192.168.1.18` and port `443`. The IP currently serves a self-signed certificate. Prefer a trusted hostname with certificate verification. Verify the console identity independently before using an unverified IP connection.
-3. Enable person and vehicle detection in Protect for each capable camera. Check that Home Assistant shows the corresponding **Person detected** and **Vehicle detected** binary sensors and the **Doorbell** event for each doorbell. Check the iPhone's Home Assistant Companion App notification permission.
+2. Confirm the UNVR Pro runs Protect 7.2.105 or newer. In [Devices & services](https://hass.apps.ocp-home.rh-lab.morey.tech/config/integrations/dashboard), add **UniFi Protect**. Choose [**API key and local user**](https://www.home-assistant.io/integrations/unifiprotect/#connection-modes) for doorbell support. Use the discovered console if available. For manual setup use host `192.168.1.18` and port `443`. The IP currently serves a self-signed certificate. Prefer a trusted hostname with certificate verification. Verify the console identity independently before using an unverified IP connection.
+3. Enable person and vehicle detection in Protect for each capable camera. Check that Home Assistant shows a **Smart detection** event for each of these cameras and a **Doorbell** event for each doorbell. Check the iPhone's Home Assistant Companion App notification permission.
 
 See the [UniFi Protect integration guide](https://www.home-assistant.io/integrations/unifiprotect/#create-an-api-key) for account and key setup.
 
@@ -30,7 +30,7 @@ oc --kubeconfig=/etc/ocp-home/kubeconfig --context=ocp-home-tailnet \
 
 In [Automations](https://hass.apps.ocp-home.rh-lab.morey.tech/config/automation/dashboard), create a new empty automation, select **Edit in YAML**, and replace the editor contents with the output. Confirm the iPhone and camera lists in the visual editor before saving.
 
-If multiple phones or recorders are registered, use **Create automation** on the blueprint instead. Choose the intended iPhone, every person and vehicle detection binary sensor, and every doorbell event. Skip motion sensors, detection settings and the separate vehicle event. When cameras change, update the same automation's selections. Creating a second copy will duplicate alerts.
+If multiple phones or recorders are registered, use **Create automation** on the blueprint instead. Choose the intended iPhone and every **Smart detection** and **Doorbell** event from the UNVR Pro. Skip the separate **Vehicle** event because smart detection already covers vehicles. When cameras change, update the same automation's selections. Creating a second copy will duplicate alerts.
 
 ### Verify delivery
 
