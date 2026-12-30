@@ -107,6 +107,20 @@ actions:
     then:
       - delay:
           seconds: 2
+      # Protect's separate Vehicle event reports thumbnail details after Smart detection.
+      # Match its ID so another vehicle on the same camera cannot release this wait.
+      - if: "{{ trigger.to_state.attributes.event_type == 'vehicle' }}"
+        then:
+          - wait_template: >-
+              {% set details = device_entities(device_id(trigger.entity_id))
+                 | select('match', '^event[.]')
+                 | select('is_state_attr', 'event_types', ['detected']) | list %}
+              {{ not details or details
+                 | select('is_state_attr', 'event_id', trigger.to_state.attributes.event_id)
+                 | list | count > 0 }}
+            timeout:
+              seconds: 10
+            continue_on_timeout: true
   - domain: mobile_app
     type: notify
     device_id: !input phone
