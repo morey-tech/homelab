@@ -1,7 +1,7 @@
 blueprint:
   name: UniFi Protect camera alerts
   description: >-
-    Send person, vehicle and doorbell alerts from the UNVR Pro to one iPhone.
+    Send person, vehicle and doorbell alerts with an event photo from the UNVR Pro to one iPhone.
     Select the detection entities from every camera that supports each event.
     Tap a detection to view the camera in Home Assistant. Expand the
     notification and choose Open Protect to open the UniFi Protect app.
@@ -49,6 +49,27 @@ conditions:
               or new.attributes.event_type != old.attributes.get('event_type')) }}
 
 actions:
+  - variables:
+      thumbnail: >-
+        {% set nvr = config_entry_id(trigger.entity_id) if trigger.entity_id is defined else none %}
+        {% set event = trigger.to_state.attributes.get('event_id') if trigger.to_state is defined else none %}
+        {{ '/api/unifiprotect/thumbnail/' ~ nvr ~ '/' ~ event if nvr and event else '' }}
+      notification:
+        # Match by device so renamed entities still work. Avoid guessing between feeds.
+        url: >-
+          {% set device = device_id(trigger.entity_id) if trigger.entity_id is defined else none %}
+          {% set cameras = device_entities(device) | select('match', '^camera[.]') | list
+             if device else [] %}
+          {{ '/?more-info-entity-id=' ~ cameras[0] if cameras | count == 1 else 'unifi-protect://' }}
+        actions:
+          - action: URI
+            title: Open Protect
+            uri: "unifi-protect://"
+  # Give Protect time to generate the event thumbnail. Manual tests have no event.
+  - if: "{{ thumbnail | length > 0 }}"
+    then:
+      - delay:
+          seconds: 2
   - domain: mobile_app
     type: notify
     device_id: !input phone
@@ -58,16 +79,7 @@ actions:
     message: >-
       {{ messages[trigger.to_state.attributes.event_type]
          if trigger.to_state is defined else 'Camera alerts test' }}
-    data:
-      # Match by device so renamed entities still work. Avoid guessing between feeds.
-      url: >-
-        {% set device = device_id(trigger.entity_id) if trigger.entity_id is defined else none %}
-        {% set cameras = device_entities(device) | select('match', '^camera[.]') | list
-           if device else [] %}
-        {{ '/?more-info-entity-id=' ~ cameras[0] if cameras | count == 1 else 'unifi-protect://' }}
-      actions:
-        - action: URI
-          title: Open Protect
-          uri: "unifi-protect://"
+    data: >-
+      {{ dict(notification, image=thumbnail) if thumbnail else notification }}
 
 mode: parallel

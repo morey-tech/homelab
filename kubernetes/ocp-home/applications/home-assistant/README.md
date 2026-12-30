@@ -34,7 +34,9 @@ Confirm the terminal stays connected and the main Home Assistant URL still uses 
 
 ## UniFi Protect camera alerts
 
-The automation sends the camera name and **Person detected**, **Vehicle detected** or **Doorbell rang** to one iPhone. It checks the Protect event ID and type, so a person and vehicle in the same event can each trigger an alert. It ignores score updates and ordinary motion. No image is attached.
+The automation sends the camera name, an event photo and **Person detected**, **Vehicle detected** or **Doorbell rang** to one iPhone. It checks the Protect event ID and type, so a person and vehicle in the same event can each trigger an alert. It ignores score updates and ordinary motion.
+
+The automation waits two seconds for Protect to generate the [event thumbnail](https://www.home-assistant.io/integrations/unifiprotect/#views). The Companion App uses its Home Assistant login to fetch the photo. The iPhone needs access to Home Assistant when the notification arrives. If the phone cannot retrieve the image, the alert can arrive as text only. Check iOS notification preview settings if camera photos should be hidden on the lock screen.
 
 Tap a detection to open the camera's [More Info panel](https://companion.home-assistant.io/docs/notifications/notifications-basic/) in Home Assistant. To open the UniFi Protect app instead, press and hold the notification and choose [**Open Protect**](https://companion.home-assistant.io/docs/notifications/actionable-notifications/). Install Protect on the iPhone and select the UNVR Pro in the app.
 
@@ -68,7 +70,7 @@ If the model matches multiple devices or multiple recorders are registered, use 
 
 ### Verify delivery
 
-1. Select **Run actions** on the saved automation. Expect **UniFi Protect** with **Camera alerts test** on the newer iPhone only. Tap the new notification and verify that the UniFi Protect app opens. If the trace reports a missing notify service, give the newer phone a unique name in the [Companion App registration](https://companion.home-assistant.io/docs/notifications/notifications-basic/) and verify its notification action in Developer Tools.
-2. Walk past Driveway and tap the person alert. Verify Home Assistant shows the Driveway feed. Repeat at another camera to check that the view follows the detection.
+1. Select **Run actions** on the saved automation. Expect **UniFi Protect** with **Camera alerts test** on the newer iPhone only. This test has no event photo. Tap the new notification and verify that the UniFi Protect app opens. If the trace reports a missing notify service, give the newer phone a unique name in the [Companion App registration](https://companion.home-assistant.io/docs/notifications/notifications-basic/) and verify its notification action in Developer Tools.
+2. Walk past Driveway. Expand the person alert to check the event photo, then tap it to open the Driveway feed in Home Assistant. Repeat at another camera to check that the photo and view follow the detection.
 3. Press and hold a new alert and choose **Open Protect**. Verify that UniFi Protect opens. Check vehicle alerts and doorbell rings if available. Confirm motion alone produces no alert.
 4. For a missing alert, check the source entity's `event_id` in [Developer Tools](https://hass.apps.ocp-home.rh-lab.morey.tech/developer-tools/state), then the automation's **Traces** and the phone's notification settings. Disable the automation to pause alerts without removing the Protect integration.
