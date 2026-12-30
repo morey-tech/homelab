@@ -85,7 +85,7 @@ spec:
               cpu: 1000m
         - image: ghcr.io/coder/code-server:4.107.0
           imagePullPolicy: IfNotPresent
-          name: codeserver
+          name: code-server
           # The image entrypoint runs setuid fixuid, which cannot run under hostnetwork-v2.
           command: ["/usr/bin/dumb-init", "/usr/bin/code-server"]
           args:
