@@ -59,20 +59,20 @@ See the [UniFi Protect integration guide](https://www.home-assistant.io/integrat
 
 ### Create one automation for all cameras
 
-From the repository root in [Dev Spaces](../../../ocp-gpu/system/openshift-devspaces/TAILSCALE.md), print the automation for the currently enabled entities. The [helper](render-camera-alerts.py) reads just the device and entity registries. Keep the output private because it includes camera entity IDs and the phone's Home Assistant device ID.
+From the repository root in [Dev Spaces](../../../ocp-gpu/system/openshift-devspaces/TAILSCALE.md), print the automation for the currently enabled entities. Both phones have the same display name, so the [helper](render-camera-alerts.py) selects the newer iPhone by model. It reads only the device and entity registries and requires exactly one matching Companion App device. Keep the output private because it includes camera entity IDs and the phone's Home Assistant device ID.
 
 ```bash
 oc --kubeconfig=/etc/ocp-home/kubeconfig --context=ocp-home-tailnet \
   -n home-assistant exec -i deployment/home-assistant -c home-assistant -- \
-  python3 -B - < kubernetes/ocp-home/applications/home-assistant/render-camera-alerts.py
+  python3 -B - --phone-model 'iPhone18,2' < kubernetes/ocp-home/applications/home-assistant/render-camera-alerts.py
 ```
 
 In [Automations](https://hass.apps.ocp-home.rh-lab.morey.tech/config/automation/dashboard), create a new empty automation, select **Edit in YAML**, and replace the editor contents with the output. Confirm the iPhone and camera lists in the visual editor before saving.
 
-If multiple phones or recorders are registered, use **Create automation** on the blueprint instead. Choose the intended iPhone and every **Smart detection** and **Doorbell** event from the UNVR Pro. Skip the separate **Vehicle** event because smart detection already covers vehicles. When cameras change, update the same automation's selections. Creating a second copy will duplicate alerts.
+If the model matches multiple devices or multiple recorders are registered, use **Create automation** on the blueprint instead. Choose the intended iPhone and every **Smart detection** and **Doorbell** event from the UNVR Pro. Skip the separate **Vehicle** event because smart detection already covers vehicles. When cameras change, update the same automation's selections. Creating a second copy will duplicate alerts.
 
 ### Verify delivery
 
-1. Select **Run actions** on the saved automation. Expect **UniFi Protect** with **Camera alerts test** on the iPhone. Tap it and verify that the Protect dashboard opens.
+1. Select **Run actions** on the saved automation. Expect **UniFi Protect** with **Camera alerts test** on the newer iPhone only. Tap it and verify that the Protect dashboard opens. If the trace reports a missing notify service, give the newer phone a unique name in the [Companion App registration](https://companion.home-assistant.io/docs/notifications/notifications-basic/) and verify its notification action in Developer Tools.
 2. Walk past a camera, drive through a detection zone and press the doorbell. Check the camera name and event text for each alert. Confirm motion alone produces no alert.
 3. For a missing alert, check the source entity's `event_id` in [Developer Tools](https://hass.apps.ocp-home.rh-lab.morey.tech/developer-tools/state), then the automation's **Traces** and the phone's notification settings. Disable the automation to pause alerts without removing the Protect integration.

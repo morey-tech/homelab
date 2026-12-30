@@ -1,5 +1,6 @@
 """Print one Home Assistant automation from the device and entity registries."""
 
+import argparse
 import json
 from pathlib import Path
 
@@ -11,16 +12,18 @@ def registry(filename, key):
         return json.load(source)["data"][key]
 
 
-def render(devices, entities):
+def render(devices, entities, *, phone_model=None):
     phones = [
         device["id"]
         for device in devices
         if not device["disabled_by"]
+        and (phone_model is None or device.get("model") == phone_model)
         and any(identifier[0] == "mobile_app" for identifier in device["identifiers"])
     ]
     if len(phones) != 1:
         raise SystemExit(
-            "Expected one Companion App device. Select the phone in the blueprint UI."
+            f"Found {len(phones)} matching Companion App devices. "
+            "Use --phone-model to match exactly one or select the phone in the blueprint UI."
         )
 
     protect = [
@@ -56,6 +59,10 @@ def render(devices, entities):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--phone-model", help="Exact Companion App device model")
+    args = parser.parse_args()
     devices = registry("core.device_registry", "devices")
     entities = registry("core.entity_registry", "entities")
-    print(yaml.safe_dump(render(devices, entities), sort_keys=False), end="")
+    automation = render(devices, entities, phone_model=args.phone_model)
+    print(yaml.safe_dump(automation, sort_keys=False), end="")
