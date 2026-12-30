@@ -2,6 +2,23 @@
 
 [Home Assistant](https://hass.apps.ocp-home.rh-lab.morey.tech) runs on OCP Home. Argo CD manages the deployment and mounts the [UniFi Protect blueprint](blueprints/unifi-protect.yaml) read-only under `/config/blueprints/automation/homelab`. Home Assistant keeps integrations, device registrations and UI-created automations on the `home-assistant-config` PVC. A blueprint update changes the ConfigMap name and recreates the pod.
 
+## Security dashboard
+
+Open [Security](https://hass.apps.ocp-home.rh-lab.morey.tech/home-security/overview) from the sidebar. Person badges show who is home or away. Tap a live camera to enlarge it. The [sections layout](https://www.home-assistant.io/dashboards/sections/) fits up to three feeds side by side and stacks them on phones. The dashboard is visible to signed-in Home Assistant users, including non-admins.
+
+On pod startup, the `security-dashboard` init container [generates the dashboard](security_dashboard.py) from enabled, visible person and UniFi Protect camera entities. It reads the local registries and writes `/config/home-security.yaml` on the PVC. Changes to the list of cameras and people appear on the next pod start. Presence and video update live. Edit the generator in Git to change the layout.
+
+On first install it backs up `configuration.yaml` to `/config/configuration.yaml.pre-security-dashboard` before appending the [YAML dashboard registration](https://www.home-assistant.io/dashboards/dashboards/#adding-yaml-dashboards). Existing UI dashboards stay in place. If the URL, file or Lovelace configuration conflicts with an existing dashboard, check the init container log. Home Assistant can still start.
+
+```bash
+oc --kubeconfig=/etc/ocp-home/kubeconfig --context=ocp-home-tailnet \
+  -n home-assistant logs deployment/home-assistant -c security-dashboard
+```
+
+After rollout, verify both residents' badges against the [map](https://hass.apps.ocp-home.rh-lab.morey.tech/map/0?entity_id=zone.home). Confirm video plays for Driveway, Back Doors and Server Room on desktop and iPhone. Tap each card to check the expanded feed. All three [live views](https://www.home-assistant.io/dashboards/picture-entity/) use bandwidth while the dashboard is open.
+
+Removing the init container leaves the last dashboard on the PVC. To retire it, remove the `home-security` registration and generated file after the GitOps change. Preserve other settings added since the backup.
+
 ## HTTP configuration
 
 Manage the imported proxy settings under **Settings → System → Network**. The [HTTP migration](https://www.home-assistant.io/integrations/http/#migrating-from-yaml) preserved `use_x_forwarded_for` and `trusted_proxies`. The original configuration is backed up on the PVC at `/config/configuration.yaml.pre-http-migration`. If you restore the backup, omit the deprecated `http:` block.
