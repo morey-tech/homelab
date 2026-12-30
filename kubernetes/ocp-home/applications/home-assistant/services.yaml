@@ -55,13 +55,15 @@ apiVersion: v1
 kind: Service
 metadata:
   name: codeserver
+  annotations:
+    service.beta.openshift.io/serving-cert-secret-name: codeserver-tls
 spec:
   selector:
     app.kubernetes.io/instance: home-assistant
-    app.kubernetes.io/name: home-assistant
+    app.kubernetes.io/name: codeserver
   type: ClusterIP
   ports:
-  - name: codeserver
-    port: 12321
+  - name: https
+    port: 8443
     protocol: TCP
-    targetPort: codeserver
+    targetPort: oauth

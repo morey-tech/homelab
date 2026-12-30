@@ -5,6 +5,7 @@ resources:
   - rbac.yaml
   - configmap.yaml
   - deployment.yaml
+  - codeserver.yaml
   - ingresses.yaml
   - services.yaml
 

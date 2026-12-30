@@ -2,13 +2,39 @@
 
 [Home Assistant](https://hass.apps.ocp-home.rh-lab.morey.tech) runs on OCP Home. Argo CD manages the deployment and mounts the [UniFi Protect blueprint](blueprints/unifi-protect.yaml) read-only under `/config/blueprints/automation/homelab`. Home Assistant keeps integrations, device registrations and UI-created automations on the `home-assistant-config` PVC. A blueprint update changes the ConfigMap name and recreates the pod.
 
+## Configuration editor
+
+Open [code-hass](https://code-hass.apps.ocp-home.rh-lab.morey.tech), choose **Log in with OpenShift** and log in to OCP Home. The [OAuth proxy](codeserver.yaml) checks for permission to create `pods/exec` in `home-assistant` at login. The editor provides a terminal and access to credentials, so only grant this permission to trusted administrators. The existing `cluster-admins` group qualifies. The `view` role alone does not.
+
+The [ingress](ingresses.yaml) uses re-encrypt TLS to the [Service](services.yaml) on port 8443. Only the OAuth proxy listens on the pod network. Code-server uses `127.0.0.1:12321` inside a separate, non-root pod, keeping that listener off Home Assistant's host network. The proxy alone mounts the projected service account token, serving certificate and cookie key. External Secrets generates the cookie key once. The proxy restarts on token rotation, which can briefly interrupt editor connections. Browser sessions expire after eight hours.
+
+Both pods share the node-local `ReadWriteOnce` PVC on OCP Home. The first editor mount may update group permissions for the namespace's assigned filesystem group. The configuration persists, while the editor's home directory is ephemeral. [Dev Spaces on OCP GPU](../../../ocp-gpu/system/openshift-devspaces/TAILSCALE.md) can use the OCP Home API but cannot mount this PVC directly.
+
+### Verify after GitOps rollout
+
+```bash
+oc --kubeconfig=/etc/ocp-home/kubeconfig --context=ocp-home-tailnet \
+  -n home-assistant get deployments,pods,services,externalsecrets
+curl -sS -o /dev/null -w '%{http_code}\n' https://code-hass.apps.ocp-home.rh-lab.morey.tech/
+```
+
+Expect both deployments to be ready and the anonymous request to return the proxy sign-in page with HTTP 403. Verify that a read-only user is denied. Sign in as `admin`, open the terminal and run the following read-only checks.
+
+```bash
+id
+test -w /config/configuration.yaml && echo 'Configuration is writable'
+test ! -e /var/run/secrets/kubernetes.io/serviceaccount/token && echo 'No editor API token'
+```
+
+Confirm the terminal stays connected and the main Home Assistant URL still uses its own login. The old editor ran without authentication. If the proxy fails, keep the editor private while investigating.
+
 ## UniFi Protect camera alerts
 
 The automation sends the camera name and **Person detected**, **Vehicle detected** or **Doorbell rang** to one iPhone. It checks the Protect event ID and type, so a person and vehicle in the same event can each trigger an alert. It ignores score updates and ordinary motion. No image is attached. Tapping an alert opens the [UNVR Pro dashboard](https://192.168.1.18/protect/dashboard) over the LAN or a VPN with access to it.
 
 ### Pair the UNVR Pro
 
-> **Protect the configuration first.** The [code-server sidecar](deployment.yaml) runs with `--auth none` and can read and write all of `/config`. Restrict access to the editor and its [ingress](ingresses.yaml) to trusted administrators before storing UNVR credentials.
+> **Protect the configuration first.** Verify [editor access](#verify-after-gitops-rollout) before storing UNVR credentials. The editor has read and write access to `/config`.
 
 After the GitOps rollout, open [Blueprints](https://hass.apps.ocp-home.rh-lab.morey.tech/config/blueprint/dashboard) and confirm **UniFi Protect camera alerts** appears. Installing the blueprint alone sends no notifications.
 

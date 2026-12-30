@@ -25,8 +25,8 @@ kind: Ingress
 metadata:
   name: home-assistant-codeserver-ingress
   annotations:
-    # Use default openshift router *.apps certificate.
-    route.openshift.io/termination: edge
+    route.openshift.io/termination: reencrypt
+    haproxy.router.openshift.io/timeout-tunnel: 1h
 spec:
   ingressClassName: openshift-default
   rules:
@@ -39,4 +39,4 @@ spec:
           service:
             name: codeserver
             port:
-              name: codeserver
+              name: https

@@ -23,7 +23,7 @@ oc login -u admin --server=https://api.ocp-home.rh-lab.morey.tech:6443
 | Immich | immich | [immich.apps.ocp-home](https://immich.apps.ocp-home.rh-lab.morey.tech) | Photo/video management | Intel GPU, CloudNativePG |
 | Immich (External) | immich | [immich.parents.morey.tech](https://immich.parents.morey.tech) | External access | Let's Encrypt cert, external-dns |
 | Home Assistant | home-assistant | [hass.apps.ocp-home](https://hass.apps.ocp-home.rh-lab.morey.tech) | Home automation | MetalLB LoadBalancer |
-| Home Assistant Code | home-assistant | [code-hass.apps.ocp-home](https://code-hass.apps.ocp-home.rh-lab.morey.tech) | Code-server for HA config | Sidecar container |
+| Home Assistant Code | home-assistant | [code-hass.apps.ocp-home](https://code-hass.apps.ocp-home.rh-lab.morey.tech) | Edit Home Assistant configuration | [OpenShift OAuth and access checks](applications/home-assistant/README.md#configuration-editor) |
 | Netbox | netbox | [netbox-netbox.apps.ocp-home](https://netbox-netbox.apps.ocp-home.rh-lab.morey.tech) | Infrastructure IPAM/DCIM | Helm chart |
 | Paperless | paperless | [paperless.apps.ocp-home](https://paperless.apps.ocp-home.rh-lab.morey.tech) | Document management | Valkey (Redis), k8s-at-home |
 | CCPT | ccpt | [ccpt.apps.ocp-home](https://ccpt.apps.ocp-home.rh-lab.morey.tech) | Custom application | - |
