@@ -21,13 +21,11 @@ spec:
       serviceAccountName: home-assistant
       hostNetwork: true
       containers:
-        # TODO: Remove securityContext.runAsUser when base image updates to s6-overlay >= v3.2.0
-        # Current base image uses s6-overlay v3.1.6.2 which lacks Kubernetes non-root support
-        # privileged: true needed for DHCP watcher (CAP_NET_RAW)
-        # PR: https://github.com/home-assistant/docker-base/pull/342
-        - image: 'ghcr.io/home-assistant/home-assistant:2025.12.5'
+        # Let 2026.6.4 run YAML integration migrations before upgrading to 2026.12.
+        - image: 'ghcr.io/home-assistant/home-assistant:2026.6.4@sha256:adb3341e31e03e0048e60d8c1cf952e118a381ae258bb921d3da12a3b27bf0c2'
           imagePullPolicy: IfNotPresent
           name: home-assistant
+          # Keep the existing UID and DHCP capture permissions through the upgrade.
           securityContext:
             runAsUser: 0
             privileged: true
