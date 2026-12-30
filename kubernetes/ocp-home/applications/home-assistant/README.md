@@ -68,6 +68,16 @@ In [Automations](https://hass.apps.ocp-home.rh-lab.morey.tech/config/automation/
 
 If the model matches multiple devices or multiple recorders are registered, use **Create automation** on the blueprint instead. Choose the intended iPhone and every **Smart detection** and **Doorbell** event from the UNVR Pro. Skip the separate **Vehicle** event because smart detection already covers vehicles. When cameras change, update the same automation's selections. Creating a second copy will duplicate alerts.
 
+### Limit Back Doors person alerts to when both residents are away
+
+1. Edit **Home** in [Zones](https://hass.apps.ocp-home.rh-lab.morey.tech/config/zone). Center the pin on the house and keep the 100 m radius. Keep the coordinates in Home Assistant.
+2. In [People](https://hass.apps.ocp-home.rh-lab.morey.tech/config/person), link each resident to the iPhone they carry. Unlink retired phones from their profiles because [Home Assistant uses the most recently updated GPS tracker](https://www.home-assistant.io/integrations/person/). Pull down to [refresh the Companion App](https://companion.home-assistant.io/docs/core/location/) on each phone and verify both people's states on the [map](https://hass.apps.ocp-home.rh-lab.morey.tech/map/0?entity_id=zone.home).
+3. After the blueprint rollout, edit **UniFi Protect camera alerts** in [Automations](https://hass.apps.ocp-home.rh-lab.morey.tech/config/automation/dashboard). Keep **Back Doors** smart detection in **Camera events**. Select only **Back Doors** under **Cameras with away-only person alerts**, select both residents under **People who must be away**, and save.
+
+The rule is opt-in. An empty camera selection preserves existing alerts. On selected cameras, person alerts require every selected person to be outside Home. Another named zone counts as away unless it overlaps Home at that person's position. An empty people list, an unknown or unavailable person, or missing Home membership data suppresses these alerts. Vehicle alerts, doorbell rings and other cameras are unaffected.
+
+Check the automation's **Traces** after a real Back Doors person detection while one resident is home and again when both are away. The first should stop at the presence condition and the second should send a photo. **Run actions** bypasses conditions.
+
 ### Verify delivery
 
 1. Select **Run actions** on the saved automation. Expect **UniFi Protect** with **Camera alerts test** on the newer iPhone only. This test has no event photo. Tap the new notification and verify that the UniFi Protect app opens. If the trace reports a missing notify service, give the newer phone a unique name in the [Companion App registration](https://companion.home-assistant.io/docs/notifications/notifications-basic/) and verify its notification action in Developer Tools.

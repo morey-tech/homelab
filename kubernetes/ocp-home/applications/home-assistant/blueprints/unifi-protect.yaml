@@ -3,6 +3,7 @@ blueprint:
   description: >-
     Send person, vehicle and doorbell alerts with an event photo from the UNVR Pro to one iPhone.
     Select the detection entities from every camera that supports each event.
+    Optionally limit person alerts on selected cameras to times when everyone is away.
     Tap a detection to view the camera in Home Assistant. Expand the
     notification and choose Open Protect to open the UniFi Protect app.
   domain: automation
@@ -22,6 +23,27 @@ blueprint:
           filter:
             integration: unifiprotect
             domain: event
+    away_only_cameras:
+      name: Cameras with away-only person alerts
+      description: Choose cameras already included in Camera events. Vehicle and doorbell alerts are unchanged.
+      default: []
+      selector:
+        device:
+          multiple: true
+          entity:
+            integration: unifiprotect
+            domain: event
+    residents:
+      name: People who must be away
+      description: >-
+        Select everyone who must be away. The selected cameras skip person alerts
+        if this list is empty or anyone's location is unknown.
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            domain: person
 
 # Protect emits one event per detected type. A person and a vehicle can
 # share an event ID and timestamp, so include attribute changes.
@@ -30,6 +52,8 @@ triggers:
     entity_id: !input events
 
 variables:
+  away_only_cameras: !input away_only_cameras
+  residents: !input residents
   messages:
     person: Person detected
     vehicle: Vehicle detected
@@ -47,6 +71,19 @@ conditions:
          and new.attributes.get('event_id') is not none
          and (new.attributes.event_id != old.attributes.get('event_id')
               or new.attributes.event_type != old.attributes.get('event_type')) }}
+  - condition: template
+    alias: Require everyone to be away for person alerts on selected cameras
+    value_template: >-
+      {% if trigger.to_state.attributes.event_type != 'person'
+            or device_id(trigger.entity_id) not in away_only_cameras %}
+        {{ true }}
+      {% else %}
+        {# Check Home membership too, since a smaller overlapping zone can be the person's state. #}
+        {% set at_home = state_attr('zone.home', 'persons') %}
+        {{ residents | count > 0 and at_home is not none
+           and not (residents | intersect(at_home))
+           and not (residents | map('states') | select('in', ['home', 'unknown', 'unavailable']) | list) }}
+      {% endif %}
 
 actions:
   - variables:
