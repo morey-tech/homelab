@@ -7,3 +7,8 @@ resources:
   - deployment.yaml
   - ingresses.yaml
   - services.yaml
+
+configMapGenerator:
+  - name: home-assistant-blueprints
+    files:
+      - blueprints/unifi-protect.yaml

@@ -78,6 +78,10 @@ spec:
             - mountPath: /run
               name: runtime
               subPath: run
+            - mountPath: /config/blueprints/automation/homelab
+              name: blueprints
+              subPath: homelab
+              readOnly: true
           resources:
             requests:
               memory: 768Mi
@@ -123,6 +127,13 @@ spec:
           emptyDir: {}
         - name: codeserver-home
           emptyDir: {}
+        # Keep the ConfigMap's hidden revision directories out of HA's recursive YAML scan.
+        - name: blueprints
+          configMap:
+            name: home-assistant-blueprints
+            items:
+              - key: unifi-protect.yaml
+                path: homelab/unifi-protect.yaml
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

@@ -1,0 +1,83 @@
+blueprint:
+  name: UniFi Protect camera alerts
+  description: >-
+    Send person, vehicle and doorbell alerts from the UNVR Pro to one iPhone.
+    Select the detection entities from every camera that supports each event.
+    Tap an alert to open the local Protect dashboard.
+  domain: automation
+  input:
+    phone:
+      name: Companion App device
+      selector:
+        device:
+          filter:
+            integration: mobile_app
+    people:
+      name: Person detected
+      description: Select each camera's Person detected binary sensor.
+      selector:
+        entity:
+          multiple: true
+          filter:
+            integration: unifiprotect
+            domain: binary_sensor
+    vehicles:
+      name: Vehicle detected
+      description: Select each camera's Vehicle detected binary sensor.
+      selector:
+        entity:
+          multiple: true
+          filter:
+            integration: unifiprotect
+            domain: binary_sensor
+    doorbells:
+      name: Doorbell events
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            integration: unifiprotect
+            domain: event
+            device_class: doorbell
+
+# Protect can update a detection several times and report successive events
+# without switching the binary sensor off in between.
+triggers:
+  - trigger: state
+    entity_id: !input people
+    attribute: event_id
+    id: Person detected
+  - trigger: state
+    entity_id: !input vehicles
+    attribute: event_id
+    id: Vehicle detected
+  - trigger: state
+    entity_id: !input doorbells
+    attribute: event_id
+    id: Doorbell rang
+
+conditions:
+  - condition: template
+    alias: Ignore initialization, reconnects and cleared events
+    value_template: >-
+      {% set old = trigger.from_state %}
+      {% set new = trigger.to_state %}
+      {{ old is not none and new is not none
+         and new.attributes.get('event_id') is not none
+         and ((old.state in ['off', 'on'] and new.state == 'on')
+              or (old.state != 'unavailable' and new.state not in ['unknown', 'unavailable']
+                  and new.attributes.get('event_type') == 'ring')) }}
+
+actions:
+  - domain: mobile_app
+    type: notify
+    device_id: !input phone
+    title: >-
+      {{ (device_name(trigger.entity_id) or trigger.to_state.name)
+         if trigger.entity_id is defined else 'UniFi Protect' }}
+    message: "{{ trigger.id | default('Camera alerts test') }}"
+    data:
+      url: https://192.168.1.18/protect/dashboard
+
+mode: parallel
