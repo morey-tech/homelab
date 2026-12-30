@@ -41,21 +41,6 @@ spec:
           volumeMounts:
             - mountPath: /work
               name: runtime
-        # Remove this migration after the HTTP repair clears on OCP Home.
-        - name: migrate-http
-          image: 'ghcr.io/home-assistant/home-assistant:2026.12.4@sha256:c3df3045f5b54ba0d889fe0f584284fb0c0feb249e2cfd93c1908e831d6cbfea'
-          command: ["python3", "-B", "/migration/migrate_http.py"]
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop: ["ALL"]
-          volumeMounts:
-            - name: config
-              mountPath: /config
-            - name: http-migration
-              mountPath: /migration
-              readOnly: true
       containers:
         - image: 'ghcr.io/home-assistant/home-assistant:2026.12.4@sha256:c3df3045f5b54ba0d889fe0f584284fb0c0feb249e2cfd93c1908e831d6cbfea'
           imagePullPolicy: IfNotPresent
@@ -108,9 +93,6 @@ spec:
             claimName: home-assistant-config
         - name: runtime
           emptyDir: {}
-        - name: http-migration
-          configMap:
-            name: home-assistant-http-migration
         # Keep the ConfigMap's hidden revision directories out of HA's recursive YAML scan.
         - name: blueprints
           configMap:

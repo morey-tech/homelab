@@ -2,18 +2,9 @@
 
 [Home Assistant](https://hass.apps.ocp-home.rh-lab.morey.tech) runs on OCP Home. Argo CD manages the deployment and mounts the [UniFi Protect blueprint](blueprints/unifi-protect.yaml) read-only under `/config/blueprints/automation/homelab`. Home Assistant keeps integrations, device registrations and UI-created automations on the `home-assistant-config` PVC. A blueprint update changes the ConfigMap name and recreates the pod.
 
-## HTTP configuration migration
+## HTTP configuration
 
-Home Assistant imported the proxy settings into **Settings → System → Network**. The [temporary init container](migrate_http.py) checks that this import completed, no change is pending and both `use_x_forwarded_for` and `trusted_proxies` match the saved settings. It preserves the original file at `/config/configuration.yaml.pre-http-migration` and removes only the top-level `http:` section from `/config/configuration.yaml`. It leaves `.storage` untouched and skips the migration if the backup already exists. Avoid editing the file during the rollout.
-
-The deployment recreates the pod, so Home Assistant starts with the updated file. After Argo CD syncs, check the migration log and confirm you can sign in through the [Home Assistant ingress](https://hass.apps.ocp-home.rh-lab.morey.tech).
-
-```bash
-oc --kubeconfig=/etc/ocp-home/kubeconfig --context=ocp-home-tailnet \
-  -n home-assistant logs deployment/home-assistant -c migrate-http
-```
-
-Verify that the HTTP YAML warning cleared under **Settings → System → Repairs**. If the migration skipped, compare the saved proxy settings with the YAML before making changes. After verification, remove the temporary init container, volume and ConfigMap generator in a follow-up change. See [Home Assistant's HTTP migration guide](https://www.home-assistant.io/integrations/http/#migrating-from-yaml).
+Manage the imported proxy settings under **Settings → System → Network**. The [HTTP migration](https://www.home-assistant.io/integrations/http/#migrating-from-yaml) preserved `use_x_forwarded_for` and `trusted_proxies`. The original configuration is backed up on the PVC at `/config/configuration.yaml.pre-http-migration`. If you restore the backup, omit the deprecated `http:` block.
 
 ## Configuration editor
 
