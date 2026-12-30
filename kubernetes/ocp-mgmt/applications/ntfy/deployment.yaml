@@ -46,7 +46,7 @@ spec:
                 - ms-04
       initContainers:
       - name: account
-        image: docker.io/binwiederhier/ntfy:v2.33.1@sha256:29bc952294d58957f6ca6638eca9a653a33555989224edbdf4bb9433ee606497
+        image: docker.io/binwiederhier/ntfy:v2.41.0@sha256:08ef0c00ff7d0d6b2bbd706944fdd3e0da30f317905426ffbc76c3d73d33cb90
         command:
         - /bin/sh
         - -ec
@@ -88,7 +88,7 @@ spec:
           readOnly: true
       containers:
       - name: ntfy
-        image: docker.io/binwiederhier/ntfy:v2.33.1@sha256:29bc952294d58957f6ca6638eca9a653a33555989224edbdf4bb9433ee606497
+        image: docker.io/binwiederhier/ntfy:v2.41.0@sha256:08ef0c00ff7d0d6b2bbd706944fdd3e0da30f317905426ffbc76c3d73d33cb90
         args:
         - serve
         securityContext:
