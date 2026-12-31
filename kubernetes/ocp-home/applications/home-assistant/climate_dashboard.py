@@ -2,10 +2,11 @@
 
 from collections import defaultdict
 
-# These are Home Assistant area IDs. Three upstairs rooms have no assigned floor.
-UPSTAIRS_SHELLYS = ("bedroom", "kitchen", "server_room")
+# Home Assistant area IDs. Some rooms have no floor in the registry.
+UPSTAIRS_SHELLYS = ("bedroom", "kitchen")
+BASEMENT_SHELLYS = ("server_room",)
 UPSTAIRS = UPSTAIRS_SHELLYS + ("hallway",)
-BASEMENT = ("laundry_room",)
+BASEMENT = BASEMENT_SHELLYS + ("laundry_room",)
 GARAGE = ("garage",)
 BANDS = {"Upstairs": (40, 55), "Basement": (30, 55)}
 STALE_HOURS = 4
@@ -384,7 +385,7 @@ def dashboard(entities, devices):
                     SENSOR_HEALTH,
                     rooms=[
                         {**room(area), "battery": ids.get((area, "battery"))}
-                        for area in UPSTAIRS_SHELLYS + GARAGE
+                        for area in UPSTAIRS_SHELLYS + BASEMENT_SHELLYS + GARAGE
                     ],
                 ),
             ),

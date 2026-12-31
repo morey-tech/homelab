@@ -73,7 +73,7 @@ class ClimateDashboardTest(unittest.TestCase):
         self.set_state("weather.forecast_home", "cloudy", temperature=-2)
         for area, temp, rh in [
             ("bedroom", 22, 38),
-            ("server_room", 23, 40),
+            ("server_room", 23, 31),
             ("office", 27, 60),
             ("kitchen", 21, 42),
             ("garage", 35, 90),
@@ -139,16 +139,18 @@ class ClimateDashboardTest(unittest.TestCase):
         self.assertIn("-2.0 °C", summary)
         upstairs = self.floor(0)
         self.assertIn("40.0% RH · In range", upstairs)
-        self.assertIn("3 of 3", upstairs)
+        self.assertIn("2 of 2", upstairs)
         self.assertIn("**22.0°** | +24.0°", upstairs)
         self.assertNotIn("Garage", upstairs)
-        self.assertIn("39.0% RH · In range", self.floor(1))
+        self.assertNotIn("Server Room", upstairs)
+        self.assertIn("35.0% RH · In range", self.floor(1))
+        self.assertIn("2 of 2", self.floor(1))
 
     def test_server_room_is_distinct_from_office(self):
         self.assertIn(
             "[Server Room](/history?entity_id=sensor.server_room_temperature,"
             "sensor.server_room_humidity)",
-            self.floor(0),
+            self.floor(1),
         )
         for graph in self.night["sections"][1]["cards"][1:]:
             self.assertIn(
@@ -169,12 +171,15 @@ class ClimateDashboardTest(unittest.TestCase):
         upstairs = self.floor(0)
         for label in (
             "Offline",
-            "Stale",
             "42.0% RH · In range",
-            "1 of 3",
+            "1 of 2",
             "**21.0°** | —",
         ):
             self.assertIn(label, upstairs)
+        basement = self.floor(1)
+        self.assertIn("Stale", basement)
+        self.assertIn("39.0% RH · In range", basement)
+        self.assertIn("1 of 2", basement)
         self.assertNotIn(
             "41.0", render(self.rooms["header"]["card"], self.states, self.now)
         )
