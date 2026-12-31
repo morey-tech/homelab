@@ -3,7 +3,7 @@
 from collections import defaultdict
 
 # These are Home Assistant area IDs. Three upstairs rooms have no assigned floor.
-UPSTAIRS_SHELLYS = ("bedroom", "kitchen", "office")
+UPSTAIRS_SHELLYS = ("bedroom", "kitchen", "server_room")
 UPSTAIRS = UPSTAIRS_SHELLYS + ("hallway",)
 BASEMENT = ("laundry_room",)
 GARAGE = ("garage",)

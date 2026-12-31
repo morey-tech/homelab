@@ -73,7 +73,8 @@ class ClimateDashboardTest(unittest.TestCase):
         self.set_state("weather.forecast_home", "cloudy", temperature=-2)
         for area, temp, rh in [
             ("bedroom", 22, 38),
-            ("office", 23, 40),
+            ("server_room", 23, 40),
+            ("office", 27, 60),
             ("kitchen", 21, 42),
             ("garage", 35, 90),
         ]:
@@ -134,7 +135,7 @@ class ClimateDashboardTest(unittest.TestCase):
 
     def test_live_comparison_and_separate_humidity_bands(self):
         summary = render(self.rooms["header"]["card"], self.states, self.now)
-        self.assertIn("Office · 23.0 °C", summary)
+        self.assertIn("Server Room · 23.0 °C", summary)
         self.assertIn("-2.0 °C", summary)
         upstairs = self.floor(0)
         self.assertIn("40.0% RH · In range", upstairs)
@@ -143,10 +144,26 @@ class ClimateDashboardTest(unittest.TestCase):
         self.assertNotIn("Garage", upstairs)
         self.assertIn("39.0% RH · In range", self.floor(1))
 
+    def test_server_room_is_distinct_from_office(self):
+        self.assertIn(
+            "[Server Room](/history?entity_id=sensor.server_room_temperature,"
+            "sensor.server_room_humidity)",
+            self.floor(0),
+        )
+        for graph in self.night["sections"][1]["cards"][1:]:
+            self.assertIn(
+                "Server Room", [series["name"] for series in graph["entities"]]
+            )
+        health = self.equipment["sections"][2]["cards"][1]
+        self.assertIn("| Server Room |", render(health, self.states, self.now))
+
+        for view in (self.rooms, self.night, self.equipment):
+            self.assertNotIn("sensor.office_", str(view))
+
     def test_missing_and_stale_readings_never_become_zero(self):
         self.set_state("sensor.bedroom_temperature", "unavailable")
-        self.set_state("sensor.office_temperature", 41, age=5)
-        self.set_state("sensor.office_humidity", 85, age=5)
+        self.set_state("sensor.server_room_temperature", 41, age=5)
+        self.set_state("sensor.server_room_humidity", 85, age=5)
         self.set_state("sensor.bedroom_humidity", "unknown")
         del self.states["weather.forecast_home"]
         upstairs = self.floor(0)
@@ -195,7 +212,7 @@ class ClimateDashboardTest(unittest.TestCase):
             (56, "High", "High"),
         ]:
             with self.subTest(humidity=value):
-                for area in ("bedroom", "kitchen", "office"):
+                for area in ("bedroom", "kitchen", "server_room"):
                     self.set_state(f"sensor.{area}_humidity", value)
                 self.set_state("sensor.rh", value)
                 self.assertIn(f"{value}.0% RH · {upstairs}", self.floor(0))

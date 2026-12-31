@@ -14,7 +14,7 @@ Open **Climate** in the sidebar after GitOps rollout. The [dashboard generator](
 
 | Area | Temperature and humidity sources | Display range |
 |---|---|---|
-| Upstairs | Bedroom, Kitchen and Office Shelly H&T sensors. The Hallway thermostat adds temperature only. | 40–55% RH |
+| Upstairs | Bedroom, Kitchen and Server Room Shelly H&T sensors. The Hallway thermostat adds temperature only. | 40–55% RH |
 | Basement | Laundry Room dehumidifier | 30–55% RH |
 | Garage | Garage Shelly H&T, shown separately | No target |
 
