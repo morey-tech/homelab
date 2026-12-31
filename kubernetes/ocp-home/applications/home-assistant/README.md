@@ -2,22 +2,53 @@
 
 [Home Assistant](https://hass.apps.ocp-home.rh-lab.morey.tech) runs on OCP Home. Argo CD manages the deployment and mounts the [UniFi Protect blueprint](blueprints/unifi-protect.yaml) read-only under `/config/blueprints/automation/homelab`. Home Assistant keeps integrations, device registrations and UI-created automations on the `home-assistant-config` PVC. A blueprint update changes the ConfigMap name and recreates the pod.
 
+## Climate dashboard
+
+Open **Climate** in the sidebar after GitOps rollout. The [dashboard generator](climate_dashboard.py) uses built-in Home Assistant cards, the existing Midea and Shelly integrations and MET weather. It creates no automations and does not change either appliance.
+
+| View | What to check |
+|---|---|
+| [Rooms](https://hass.apps.ocp-home.rh-lab.morey.tech/home-climate/rooms) | Find the warmest reporting room, compare it with the thermostat setting and read each room’s temperature, difference from outside and relative humidity. Tap a room for its history. Active filter and tank reminders appear at the top. |
+| [Overnight](https://hass.apps.ocp-home.rh-lab.morey.tech/home-climate/overnight) | Compare Bedroom and Hallway temperatures, bedroom humidity and indoor room trends over 36 hours. The bedtime link opens History from 9 pm yesterday to midnight. The full night runs from 9 pm to 8 am Toronto time, stopping at the current time before 8 am. |
+| [Equipment](https://hass.apps.ocp-home.rh-lab.morey.tech/home-climate/equipment) | Inspect the thermostat, auxiliary setting, compressor frequency, fan speed, HVAC dust alert, dehumidifier tank and filter reminder. Check Shelly report ages and battery levels. Tap either appliance for its controls. |
+
+| Area | Temperature and humidity sources | Display range |
+|---|---|---|
+| Upstairs | Bedroom, Kitchen and Office Shelly H&T sensors. The Hallway thermostat adds temperature only. | 30–50% RH |
+| Basement | Laundry Room dehumidifier | 40–55% RH |
+| Garage | Garage Shelly H&T, shown separately | No target |
+
+The ranges are display preferences. Each floor uses the arithmetic mean of its available humidity readings and shows the reporting count. A dash means no unique reading is configured. Reports older than four hours are marked stale. Stale, unavailable and nonnumeric readings are excluded from the live comparisons. Historical graphs show recorder data and can hold a value through gaps. Check the Bedroom report before interpreting a flat line. The two Midea outdoor temperatures disagreed during setup, so the outside comparison uses the Home weather estimate from MET.
+
+The auxiliary setting alone cannot tell you whether the furnace or heat pump is running. Treat compressor and fan measurements as reported diagnostics until verified during a cycle. The thermostat dust alert is a prompt to inspect the HVAC filter. The dehumidifier has a separate cleaning reminder. There is no whole-home humidifier service sensor or filter reset button on this dashboard.
+
+## Dashboard installation
+
+At startup the `dashboards` init container runs the [installer](dashboards.py) against the local device and entity registries. It writes `/config/home-climate.yaml` and `/config/home-security.yaml` on the PVC. Entity renames and area assignments are picked up on the next pod start. Live values update without a restart. Edit the generators in Git. The Climate generator matches the area IDs in the table, enabled visible sensors and the Midea device models.
+
+The installer adds each [YAML dashboard registration](https://www.home-assistant.io/dashboards/dashboards/#adding-yaml-dashboards) once. It backs up `configuration.yaml` before each addition as `configuration.yaml.pre-climate-dashboard` or `configuration.yaml.pre-security-dashboard`. It preserves local settings, skips conflicting UI paths or user-managed files and leaves unsupported YAML layouts alone. If you remove a registration while its backup exists, the installer leaves it removed. Removing the init container alone leaves both dashboards on the PVC.
+
+Run the local tests with PyYAML and Jinja2 installed, from the repository root.
+
+```bash
+python3 -B -m unittest discover -s kubernetes/ocp-home/applications/home-assistant
+kustomize build kubernetes/ocp-home/applications/home-assistant > /dev/null
+```
+
+After GitOps rollout, check the log for both dashboards and open all three Climate tabs on desktop and iPhone. Compare the readings with the entity histories, verify the local times in the overnight links and check the filter and tank indicators without resetting them.
+
+```bash
+oc --kubeconfig=/etc/ocp-home/kubeconfig --context=ocp-home-tailnet \
+  -n home-assistant logs deployment/home-assistant -c dashboards
+```
+
 ## Security dashboard
 
 Open [Security](https://hass.apps.ocp-home.rh-lab.morey.tech/home-security/overview) from the sidebar. Person badges show who is home or away. Tap a live camera to enlarge it. The [sections layout](https://www.home-assistant.io/dashboards/sections/) fits up to three feeds side by side and stacks them on phones. The dashboard is visible to signed-in Home Assistant users, including non-admins.
 
-On pod startup, the `security-dashboard` init container [generates the dashboard](security_dashboard.py) from enabled, visible person and UniFi Protect camera entities. It reads the local registries and writes `/config/home-security.yaml` on the PVC. Changes to the list of cameras and people appear on the next pod start. Presence and video update live. Edit the generator in Git to change the layout.
-
-On first install it backs up `configuration.yaml` to `/config/configuration.yaml.pre-security-dashboard` before appending the [YAML dashboard registration](https://www.home-assistant.io/dashboards/dashboards/#adding-yaml-dashboards). Existing UI dashboards stay in place. If the URL, file or Lovelace configuration conflicts with an existing dashboard, check the init container log. Home Assistant can still start.
-
-```bash
-oc --kubeconfig=/etc/ocp-home/kubeconfig --context=ocp-home-tailnet \
-  -n home-assistant logs deployment/home-assistant -c security-dashboard
-```
+The [Security generator](security_dashboard.py) includes enabled, visible person and UniFi Protect camera entities.
 
 After rollout, verify both residents' badges against the [map](https://hass.apps.ocp-home.rh-lab.morey.tech/map/0?entity_id=zone.home). Confirm video plays for Driveway, Back Doors and Server Room on desktop and iPhone. Tap each card to check the expanded feed. All three [live views](https://www.home-assistant.io/dashboards/picture-entity/) use bandwidth while the dashboard is open.
-
-Removing the init container leaves the last dashboard on the PVC. To retire it, remove the `home-security` registration and generated file after the GitOps change. Preserve other settings added since the backup.
 
 ## HTTP configuration
 

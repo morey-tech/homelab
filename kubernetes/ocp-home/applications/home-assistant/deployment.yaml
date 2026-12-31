@@ -42,9 +42,9 @@ spec:
             - mountPath: /work
               name: runtime
         # Resolve local entity IDs before Home Assistant reads configuration.yaml.
-        - name: security-dashboard
+        - name: dashboards
           image: 'ghcr.io/home-assistant/home-assistant:2026.12.4@sha256:c3df3045f5b54ba0d889fe0f584284fb0c0feb249e2cfd93c1908e831d6cbfea'
-          command: ["python3", "-B", "/dashboard/security_dashboard.py"]
+          command: ["python3", "-B", "/dashboard/dashboards.py"]
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -53,7 +53,7 @@ spec:
           volumeMounts:
             - name: config
               mountPath: /config
-            - name: security-dashboard
+            - name: dashboards
               mountPath: /dashboard
               readOnly: true
       containers:
@@ -108,9 +108,9 @@ spec:
             claimName: home-assistant-config
         - name: runtime
           emptyDir: {}
-        - name: security-dashboard
+        - name: dashboards
           configMap:
-            name: home-assistant-security-dashboard
+            name: home-assistant-dashboards
         # Keep the ConfigMap's hidden revision directories out of HA's recursive YAML scan.
         - name: blueprints
           configMap:
