@@ -116,7 +116,7 @@ Warmest indoors · {{ ns.temps | count }} of {{ config.rooms | count }} rooms re
 """
 
 FLOOR = READINGS + """\
-{% set ns = namespace(rh=[], rows=[]) %}
+{% set ns = namespace(rh=[], rows=[], history=[]) %}
 {% for room in config.rooms %}
   {% set t = reading(room.temp) %}
   {% set h = reading(room.rh) %}
@@ -127,6 +127,7 @@ FLOOR = READINGS + """\
   {% set temp = '%.1f°' | format(t) if t is number else t %}
   {% set rh = h | round(1) ~ '%' if h is number else h %}
   {% set sensors = [room.temp, room.rh] | select | join(',') %}
+  {% if sensors %}{% set ns.history = ns.history + [sensors] %}{% endif %}
   {% set label = '[' ~ room.name ~ '](/history?entity_id=' ~ sensors ~ ')' if sensors else room.name %}
   {% set ns.rows = ns.rows + ['| ' ~ label ~ ' | **' ~ temp ~ '** | ' ~ delta ~ ' | ' ~ rh ~ ' |'] %}
 {% endfor %}
@@ -141,6 +142,12 @@ FLOOR = READINGS + """\
 {% endif %}
 
 RH range **{{ lo }}–{{ hi }}%** · {{ ns.rh | count }} of {{ config.expected }} sensors reporting
+
+{% set plan %}{% include 'climate_floorplans.jinja' ignore missing %}{% endset %}
+{% if plan | trim %}
+{% set image %}<img alt="{{ config.floor }} temperature and humidity" width="100%" src="data:image/svg+xml;base64,{{ plan | trim | base64_encode }}">{% endset %}
+{% if ns.history %}<a href="/history?entity_id={{ ns.history | join(',') }}">{{ image }}</a>{% else %}{{ image }}{% endif %}
+{% endif %}
 {% endif %}
 
 | Room | °C | vs outside | RH |
@@ -221,6 +228,7 @@ def dashboard(entities, devices):
 
     def room(area):
         return {
+            "area": area,
             "name": area.replace("_", " ").title(),
             "temp": ids.get((area, "temperature")),
             "rh": ids.get((area, "humidity")),
@@ -231,6 +239,7 @@ def dashboard(entities, devices):
             heading(title, icon),
             markdown(
                 FLOOR,
+                floor=title,
                 rooms=[room(a) for a in areas],
                 weather=ids.get("weather"),
                 stale_hours=STALE_HOURS,

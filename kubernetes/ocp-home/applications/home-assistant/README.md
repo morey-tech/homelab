@@ -22,6 +22,18 @@ The ranges are display preferences. Each floor uses the arithmetic mean of its a
 
 The auxiliary setting alone cannot tell you whether the furnace or heat pump is running. Treat compressor and fan measurements as reported diagnostics until verified during a cycle. The thermostat dust alert is a prompt to inspect the HVAC filter. The dehumidifier has a separate cleaning reminder. There is no whole-home humidifier service sensor or filter reset button on this dashboard.
 
+### Private floorplans
+
+The Rooms view can show a diagram above each floor's table. Tap a plan to compare that floor's sensors in History, or tap a room name to see just that room. Both displays use the same four-hour freshness check. Without a private template, the tables and history links still work.
+
+After GitOps rollout, install or update the private [Home Assistant custom template](https://www.home-assistant.io/docs/templating/custom-templates/).
+
+1. In [code-hass](https://code-hass.apps.ocp-home.rh-lab.morey.tech), copy the local `private-floorplans/climate_floorplans.jinja` to `/config/custom_templates/climate_floorplans.jinja`. Create the directory if needed.
+2. Run [`homeassistant.reload_custom_templates`](https://my.home-assistant.io/redirect/tools_perform_action/?service=homeassistant.reload_custom_templates) and reopen [Rooms](https://hass.apps.ocp-home.rh-lab.morey.tech/home-climate/rooms).
+3. Check both plans on desktop and phone. Compare readings with the room tables and check the history links.
+
+The template returns SVG for `config.floor` using `config.rooms`, `config.band` and the card's `reading()` function. The dashboard embeds the result inline. Anyone with access to this dashboard can see the layouts. Keep the source images, template and previews out of Git and `/config/www`. Back up the private template separately.
+
 ## Dashboard installation
 
 At startup the `dashboards` init container runs the [installer](dashboards.py) against the local device and entity registries. It writes `/config/home-climate.yaml` and `/config/home-security.yaml` on the PVC. Entity renames and area assignments are picked up on the next pod start. Live values update without a restart. Edit the generators in Git. The Climate generator matches the area IDs in the table, enabled visible sensors and the Midea device models.

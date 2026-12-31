@@ -11,3 +11,8 @@ kubernetes/**/**/bitwarden-secret.yaml
 # Local test directories at any depth; existing tracked files stay tracked.
 test/
 tests/
+# Private floorplans, source images and local previews.
+/mainfloor.jpeg
+/basement.jpeg
+/private-floorplans/
+climate_floorplans.jinja

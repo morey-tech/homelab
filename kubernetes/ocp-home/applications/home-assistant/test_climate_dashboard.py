@@ -1,5 +1,6 @@
 """Exercise generated Lovelace cards with local Home Assistant-like state objects."""
 
+import base64
 from datetime import datetime, timedelta
 import math
 import re
@@ -8,7 +9,7 @@ import unittest
 from urllib.parse import parse_qs, urlsplit
 from zoneinfo import ZoneInfo
 
-from jinja2 import StrictUndefined
+from jinja2 import DictLoader, StrictUndefined
 from jinja2.sandbox import ImmutableSandboxedEnvironment
 import yaml
 
@@ -39,11 +40,14 @@ def number(value):
         return False
 
 
-def render(card, states, now):
+def render(card, states, now, templates=None):
     env = ImmutableSandboxedEnvironment(
-        undefined=StrictUndefined, extensions=["jinja2.ext.do"]
+        loader=DictLoader(templates or {}),
+        undefined=StrictUndefined,
+        extensions=["jinja2.ext.do"],
     )
     env.filters["as_function"] = as_function
+    env.filters["base64_encode"] = lambda s: base64.b64encode(s.encode()).decode()
     return (
         env.from_string(card["content"])
         .render(
@@ -161,6 +165,40 @@ class ClimateDashboardTest(unittest.TestCase):
 
         for view in (self.rooms, self.night, self.equipment):
             self.assertNotIn("sensor.office_", str(view))
+
+    def test_optional_floorplans_use_each_floors_readings_and_history(self):
+        # A text-only test template keeps private room layouts out of Git.
+        templates = {
+            "climate_floorplans.jinja": (
+                "<svg><title>{{ config.floor }}</title>"
+                "{% for room in config.rooms %}"
+                "<text>{{ room.area }} {{ reading(room.temp) }}</text>"
+                "{% endfor %}</svg>"
+            )
+        }
+        self.set_state("sensor.bedroom_temperature", 43, age=5)
+        self.set_state("sensor.server_room_temperature", "unavailable")
+        for index, title, label in [
+            (0, "Upstairs", "bedroom Stale"),
+            (1, "Basement", "server_room Offline"),
+        ]:
+            card = self.rooms["sections"][index]["cards"][1]
+            self.assertNotIn("<img", self.floor(index))
+            result = render(card, self.states, self.now, templates)
+            data = re.search(r'data:image/svg\+xml;base64,([^"]+)', result)[1]
+            svg = base64.b64decode(data, validate=True).decode()
+            self.assertIn(f"<title>{title}</title>", svg)
+            self.assertIn(f"<text>{label}</text>", svg)
+            self.assertNotIn("43", svg)
+            ids = [
+                room[key]
+                for room in card["rooms"]
+                for key in ("temp", "rh")
+                if room[key]
+            ]
+            self.assertIn(f'<a href="/history?entity_id={",".join(ids)}">', result)
+        garage = self.rooms["sections"][3]["cards"][1]
+        self.assertNotIn("<img", render(garage, self.states, self.now, templates))
 
     def test_missing_and_stale_readings_never_become_zero(self):
         self.set_state("sensor.bedroom_temperature", "unavailable")
