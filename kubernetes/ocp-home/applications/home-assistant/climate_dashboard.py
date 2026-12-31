@@ -7,7 +7,7 @@ UPSTAIRS_SHELLYS = ("bedroom", "kitchen", "office")
 UPSTAIRS = UPSTAIRS_SHELLYS + ("hallway",)
 BASEMENT = ("laundry_room",)
 GARAGE = ("garage",)
-BANDS = {"Upstairs": (30, 50), "Basement": (40, 55)}
+BANDS = {"Upstairs": (40, 55), "Basement": (30, 55)}
 STALE_HOURS = 4
 
 

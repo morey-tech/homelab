@@ -141,10 +141,7 @@ class ClimateDashboardTest(unittest.TestCase):
         self.assertIn("3 of 3", upstairs)
         self.assertIn("**22.0°** | +24.0°", upstairs)
         self.assertNotIn("Garage", upstairs)
-        self.assertIn("39.0% RH · Low", self.floor(1))
-        for value, status in [(40, "In range"), (55, "In range"), (56, "High")]:
-            self.set_state("sensor.rh", value)
-            self.assertIn(f"{value}.0% RH · {status}", self.floor(1))
+        self.assertIn("39.0% RH · In range", self.floor(1))
 
     def test_missing_and_stale_readings_never_become_zero(self):
         self.set_state("sensor.bedroom_temperature", "unavailable")
@@ -188,16 +185,21 @@ class ClimateDashboardTest(unittest.TestCase):
         self.assertNotIn("Check the HVAC filter", summary)
         self.assertIn("Clean the dehumidifier", summary)
 
-    def test_upstairs_humidity_boundaries(self):
-        for value, status in [
-            (29, "Low"),
-            (30, "In range"),
-            (50, "In range"),
-            (51, "High"),
+    def test_humidity_boundaries_by_floor(self):
+        for value, upstairs, basement in [
+            (29, "Low", "Low"),
+            (30, "Low", "In range"),
+            (39, "Low", "In range"),
+            (40, "In range", "In range"),
+            (55, "In range", "In range"),
+            (56, "High", "High"),
         ]:
-            for area in ("bedroom", "kitchen", "office"):
-                self.set_state(f"sensor.{area}_humidity", value)
-            self.assertIn(f"{value}.0% RH · {status}", self.floor(0))
+            with self.subTest(humidity=value):
+                for area in ("bedroom", "kitchen", "office"):
+                    self.set_state(f"sensor.{area}_humidity", value)
+                self.set_state("sensor.rh", value)
+                self.assertIn(f"{value}.0% RH · {upstairs}", self.floor(0))
+                self.assertIn(f"{value}.0% RH · {basement}", self.floor(1))
 
     def test_local_bedtime_and_night_across_clock_change(self):
         header = self.night["header"]["card"]

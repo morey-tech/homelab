@@ -14,8 +14,8 @@ Open **Climate** in the sidebar after GitOps rollout. The [dashboard generator](
 
 | Area | Temperature and humidity sources | Display range |
 |---|---|---|
-| Upstairs | Bedroom, Kitchen and Office Shelly H&T sensors. The Hallway thermostat adds temperature only. | 30–50% RH |
-| Basement | Laundry Room dehumidifier | 40–55% RH |
+| Upstairs | Bedroom, Kitchen and Office Shelly H&T sensors. The Hallway thermostat adds temperature only. | 40–55% RH |
+| Basement | Laundry Room dehumidifier | 30–55% RH |
 | Garage | Garage Shelly H&T, shown separately | No target |
 
 The ranges are display preferences. Each floor uses the arithmetic mean of its available humidity readings and shows the reporting count. A dash means no unique reading is configured. Reports older than four hours are marked stale. Stale, unavailable and nonnumeric readings are excluded from the live comparisons. Historical graphs show recorder data and can hold a value through gaps. Check the Bedroom report before interpreting a flat line. The two Midea outdoor temperatures disagreed during setup, so the outside comparison uses the Home weather estimate from MET.
